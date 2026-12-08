@@ -1,14 +1,15 @@
 package com.bigdatacloud.models;
 
-import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
-
-@JsonIgnoreProperties(ignoreUnknown = true)
-public class UserAgentResponse {
-    public String userAgentRaw;
-    public String userAgentDisplay;
-    public String userAgent;
+/** Parsed user-agent. */
+public class UserAgentResponse extends ApiModel {
     public String device;
     public String os;
-    public boolean isMobile;
-    public boolean isSpider;
+    public String userAgent;
+    public String family;
+    public String versionMajor;
+    public String versionMinor;
+    public String versionPatch;
+    public Boolean isSpider;
+    public Boolean isMobile;
+    public String userAgentDisplay;
 }

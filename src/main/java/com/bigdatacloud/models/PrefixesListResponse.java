@@ -1,11 +1,11 @@
 package com.bigdatacloud.models;
 
-import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import java.util.List;
 
-@JsonIgnoreProperties(ignoreUnknown = true)
-public class PrefixesListResponse {
-    public String asn;
-    public int total;
+/** A page of active BGP prefixes. */
+public class PrefixesListResponse extends ApiModel {
+    public Long total;
+    public Long offset;
+    public Long batch;
     public List<BgpPrefix> prefixes;
 }

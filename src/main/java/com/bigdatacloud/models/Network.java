@@ -1,17 +1,22 @@
 package com.bigdatacloud.models;
 
-import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import java.util.List;
 
-@JsonIgnoreProperties(ignoreUnknown = true)
-public class Network {
+/** BGP network block nested under geolocation and network-by-CIDR responses. */
+public class Network extends ApiModel {
     public String registry;
     public String registryStatus;
     public String registeredCountry;
     public String registeredCountryName;
     public String organisation;
+    public Boolean isReachableGlobally;
+    public Boolean isBogon;
     public String bgpPrefix;
-    public String asn;
-    public boolean isBogon;
+    public String bgpPrefixNetworkAddress;
+    public String bgpPrefixLastAddress;
+    public Long totalAddresses;
     public List<Carrier> carriers;
+    public List<Carrier> viaCarriers;
+    public Long totalSubnets;
+    public List<Subnet> subnets;
 }

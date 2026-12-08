@@ -1,13 +1,4 @@
 package com.bigdatacloud.models;
 
-import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
-
-@JsonIgnoreProperties(ignoreUnknown = true)
-public class AsnPeer {
-    public String asn;
-    public long asnNumeric;
-    public String organisation;
-    public String registeredCountry;
-    public int rank;
-    public String rankText;
-}
+/** An upstream or downstream ASN in a receiving-from or transit-to list. */
+public class AsnPeer extends Carrier {}

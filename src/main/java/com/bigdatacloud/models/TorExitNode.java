@@ -1,12 +1,11 @@
 package com.bigdatacloud.models;
 
-import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import java.util.List;
 
-@JsonIgnoreProperties(ignoreUnknown = true)
-public class TorExitNode {
+/** One Tor exit node. */
+public class TorExitNode extends ApiModel {
     public String ip;
-    public String countryCode;
     public String countryName;
-    public String asn;
-    public String organisation;
+    public String countryCode;
+    public List<Carrier> carriers;
 }

@@ -1,13 +1,14 @@
 package com.bigdatacloud.models;
 
-import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import java.util.List;
 
-@JsonIgnoreProperties(ignoreUnknown = true)
-public class BgpPrefix {
+/** One active BGP prefix. */
+public class BgpPrefix extends ApiModel {
     public String bgpPrefix;
     public String bgpPrefixNetworkAddress;
     public String bgpPrefixLastAddress;
-    public long totalAddresses;
-    public String allocationDate;
-    public boolean isBogon;
+    public String registryStatus;
+    public Boolean isBogon;
+    public Boolean isAnnounced;
+    public List<Carrier> carriers;
 }

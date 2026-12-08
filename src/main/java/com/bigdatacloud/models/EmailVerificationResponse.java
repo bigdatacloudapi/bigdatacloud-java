@@ -1,14 +1,11 @@
 package com.bigdatacloud.models;
 
-import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
-
-@JsonIgnoreProperties(ignoreUnknown = true)
-public class EmailVerificationResponse {
+/** Email verification result. */
+public class EmailVerificationResponse extends ApiModel {
     public String inputData;
-    public boolean isValid;
-    public boolean isSyntaxValid;
-    public boolean isMailServerDefined;
-    public boolean isKnownSpammerDomain;
-    public boolean isDisposable;
-    public boolean isValidForReceiving;
+    public Boolean isValid;
+    public Boolean isSyntaxValid;
+    public Boolean isMailServerDefined;
+    public Boolean isKnownSpammerDomain;
+    public Boolean isDisposable;
 }
