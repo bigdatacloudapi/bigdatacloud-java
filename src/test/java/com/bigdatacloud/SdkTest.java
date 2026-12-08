@@ -1,96 +1,168 @@
 package com.bigdatacloud;
 
 import com.bigdatacloud.models.GeoPoint;
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
-
+import com.fasterxml.jackson.databind.JsonNode;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Assumptions;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/**
- * Test suite for the BigDataCloud Java SDK.
- *
- * <p>Mirrors the canonical suite in bigdatacloud-dotnet:
- * <ul>
- *   <li>construction / validation</li>
- *   <li>REST error handling (status, body, apiDescription)</li>
- *   <li>confidence-area multi-polygon splitting</li>
- *   <li>transport metadata (User-Agent)</li>
- *   <li>API key never leaked into errors</li>
- * </ul>
- *
- * <p>Run: {@code mvn test}. Live tests run only when BIGDATACLOUD_API_KEY is set.
- */
-class SdkTest {
+/** Construction, validation, confidence-area splitting and the raw request escape hatch. */
+class SdkTest extends MockSupport {
+    @BeforeEach
+    void setUp() throws Exception {
+        start();
+    }
 
-    // ── Construction ─────────────────────────────────────────────────────────
-
-    @Test
-    void emptyApiKeyThrows() {
-        assertThrows(IllegalArgumentException.class, () -> new BigDataCloudClient(""));
+    @AfterEach
+    void tearDown() throws Exception {
+        stop();
     }
 
     @Test
-    void whitespaceApiKeyThrows() {
-        assertThrows(IllegalArgumentException.class, () -> new BigDataCloudClient("   "));
+    void emptyApiKeyThrowsConfiguration() {
+        BigDataCloudException error =
+                assertThrows(BigDataCloudException.class, () -> new BigDataCloudClient(""));
+        assertEquals(BigDataCloudException.Kind.Configuration, error.getKind());
+        assertThrows(BigDataCloudException.class, () -> new BigDataCloudClient("   "));
+        assertThrows(BigDataCloudException.class, () -> new BigDataCloudClient(null));
     }
 
     @Test
-    void validApiKeyExposesAllGroups() {
-        BigDataCloudClient c = new BigDataCloudClient("test-key");
-        assertNotNull(c.ipGeolocation());
-        assertNotNull(c.reverseGeocoding());
-        assertNotNull(c.verification());
-        assertNotNull(c.networkEngineering());
-    }
-
-    // ── Transport metadata ───────────────────────────────────────────────────
-
-    @Test
-    void userAgentIdentifiesSdkAndVersion() {
-        assertTrue(HttpClient.USER_AGENT.startsWith("bigdatacloud-java/"),
-                "got " + HttpClient.USER_AGENT);
-        assertTrue(HttpClient.USER_AGENT.contains(HttpClient.VERSION));
-        assertTrue(HttpClient.USER_AGENT.contains("Java"));
+    void missingEnvironmentVariableThrowsConfiguration() {
+        String existing = System.getenv("BIGDATACLOUD_API_KEY");
+        Assumptions.assumeTrue(existing == null || existing.isBlank());
+        BigDataCloudException error =
+                assertThrows(BigDataCloudException.class, BigDataCloudClient::fromEnvironment);
+        assertEquals(BigDataCloudException.Kind.Configuration, error.getKind());
+        assertTrue(error.getMessage().contains("BIGDATACLOUD_API_KEY"));
     }
 
     @Test
-    void versionIsSemver() {
-        assertTrue(HttpClient.VERSION.matches("\\d+\\.\\d+\\.\\d+"),
-                "VERSION must be semver, got " + HttpClient.VERSION);
-    }
-
-    // ── Error handling ───────────────────────────────────────────────────────
-
-    @Test
-    void exceptionExposesDescriptionAndBody() {
-        String body = "{\"status\":403,\"description\":\"access denied or your quota limit has been exceeded\"}";
-        BigDataCloudException e = new BigDataCloudException(
-                "BigDataCloud API error 403 on 'ip-geolocation': access denied or your quota limit has been exceeded",
-                403, body, "access denied or your quota limit has been exceeded");
-
-        assertEquals(403, e.getStatusCode());
-        assertFalse(e.getResponseBody().isEmpty());
-        assertEquals("access denied or your quota limit has been exceeded", e.getApiDescription());
-        assertTrue(e.getMessage().contains("quota limit"));
+    void clientExposesFourGroups() {
+        assertNotNull(client.ipGeolocation());
+        assertNotNull(client.reverseGeocoding());
+        assertNotNull(client.verification());
+        assertNotNull(client.networkEngineering());
     }
 
     @Test
-    void exceptionDefaultsApiDescriptionToNull() {
-        BigDataCloudException e = new BigDataCloudException("generic", 500, "<html>500</html>");
-        assertNull(e.getApiDescription());
-        assertEquals(500, e.getStatusCode());
+    void userAgentReadsTheMavenVersion() {
+        assertTrue(BigDataCloudClient.VERSION.matches("\\d+\\.\\d+\\.\\d+"), BigDataCloudClient.VERSION);
+        assertEquals("1.1.0", BigDataCloudClient.VERSION);
+        assertTrue(BigDataCloudClient.USER_AGENT.startsWith("bigdatacloud-java/1.1.0"));
+        assertTrue(BigDataCloudClient.USER_AGENT.contains("Java"));
     }
 
-    // ── Confidence area ──────────────────────────────────────────────────────
+    @Test
+    void legacyConstructorDerivesKind() {
+        BigDataCloudException error =
+                new BigDataCloudException(
+                        "BigDataCloud API error 403",
+                        403,
+                        "{}",
+                        "access denied or your quota limit has been exceeded");
+        assertEquals(BigDataCloudException.Kind.InvalidKey, error.getKind());
+        assertEquals(403, error.getStatusCode());
+    }
 
-    private static GeoPoint point(double lat, double lng) {
-        GeoPoint p = new GeoPoint();
-        p.latitude = lat;
-        p.longitude = lng;
-        return p;
+    @Test
+    void rejectsEmptyRequiredValuesAndOutOfRangeCoordinatesBeforeAnyRequest() {
+        assertEquals(
+                BigDataCloudException.Kind.Configuration,
+                assertThrows(BigDataCloudException.class, () -> client.ipGeolocation().getAsnInfo(" "))
+                        .getKind());
+        assertEquals(
+                BigDataCloudException.Kind.Configuration,
+                assertThrows(BigDataCloudException.class, () -> client.ipGeolocation().getCountryInfo(""))
+                        .getKind());
+        assertEquals(
+                BigDataCloudException.Kind.Configuration,
+                assertThrows(BigDataCloudException.class, () -> client.ipGeolocation().parseUserAgent(""))
+                        .getKind());
+        assertEquals(
+                BigDataCloudException.Kind.Configuration,
+                assertThrows(BigDataCloudException.class, () -> client.verification().verifyEmail("  "))
+                        .getKind());
+        assertEquals(
+                BigDataCloudException.Kind.Configuration,
+                assertThrows(
+                                BigDataCloudException.class,
+                                () -> client.verification().validatePhone("", Examples.COUNTRY_CODE))
+                        .getKind());
+        assertEquals(
+                BigDataCloudException.Kind.Configuration,
+                assertThrows(BigDataCloudException.class, () -> client.verification().validatePhone("1", ""))
+                        .getKind());
+        assertEquals(
+                BigDataCloudException.Kind.Configuration,
+                assertThrows(
+                                BigDataCloudException.class,
+                                () -> client.reverseGeocoding().reverseGeocode(91, Examples.LONGITUDE))
+                        .getKind());
+        assertEquals(
+                BigDataCloudException.Kind.Configuration,
+                assertThrows(
+                                BigDataCloudException.class,
+                                () -> client.reverseGeocoding().reverseGeocode(Examples.LATITUDE, 181))
+                        .getKind());
+        assertEquals(
+                BigDataCloudException.Kind.Configuration,
+                assertThrows(
+                                BigDataCloudException.class,
+                                () -> client.networkEngineering().getReceivingFrom(Examples.ASN, 51, 0))
+                        .getKind());
+        assertEquals(
+                BigDataCloudException.Kind.Configuration,
+                assertThrows(
+                                BigDataCloudException.class,
+                                () -> client.networkEngineering().getAsnRankList(1001, 0))
+                        .getKind());
+        assertEquals(
+                BigDataCloudException.Kind.Configuration,
+                assertThrows(
+                                BigDataCloudException.class,
+                                () -> client.networkEngineering().getAsnInfoFull(Examples.ASN, "en", 51))
+                        .getKind());
+        assertEquals(
+                BigDataCloudException.Kind.Configuration,
+                assertThrows(
+                                BigDataCloudException.class,
+                                () -> client.networkEngineering().getNetworksByCidr(Examples.CIDR, null, null, 21, 0))
+                        .getKind());
+        assertEquals(0, server.getRequestCount());
+    }
+
+    @Test
+    void requestEscapeHatchStaysUnderDataAndKeepsTheKeyOutOfTheUrl() throws Exception {
+        enqueue("user-risk");
+        JsonNode body = client.request("/data/user-risk", Map.of("ip", Examples.IP));
+        take("/data/user-risk", Map.of("ip", Examples.IP));
+        assertEquals("kept-by-passthrough", body.get("zzUnknownFutureField").asText());
+
+        assertEquals(
+                BigDataCloudException.Kind.Configuration,
+                assertThrows(BigDataCloudException.class, () -> client.request("/other", Map.of())).getKind());
+        assertEquals(
+                BigDataCloudException.Kind.Configuration,
+                assertThrows(BigDataCloudException.class, () -> client.request("/data/../secret", Map.of()))
+                        .getKind());
+        assertEquals(
+                BigDataCloudException.Kind.Configuration,
+                assertThrows(
+                                BigDataCloudException.class,
+                                () -> client.request("/data/user-risk", Map.of("key", "nope")))
+                        .getKind());
+        assertEquals(1, server.getRequestCount());
     }
 
     @Test
@@ -101,64 +173,39 @@ class SdkTest {
 
     @Test
     void splitIntoPolygonsMultiPolygon() {
-        List<GeoPoint> pts = new ArrayList<>();
-        for (int poly = 0; poly < 3; poly++) {
-            double base = poly * 10;
-            pts.add(point(base, 0));
-            pts.add(point(base, 1));
-            pts.add(point(base + 1, 1));
-            pts.add(point(base, 0)); // close
+        List<GeoPoint> points = new ArrayList<>();
+        for (int polygon = 0; polygon < 3; polygon++) {
+            double base = polygon * 10;
+            points.add(point(base, 0));
+            points.add(point(base, 1));
+            points.add(point(base + 1, 1));
+            points.add(point(base, 0));
         }
-
-        List<List<GeoPoint>> rings = ConfidenceAreaHelper.splitIntoPolygons(pts);
+        List<List<GeoPoint>> rings = ConfidenceAreaHelper.splitIntoPolygons(points);
         assertEquals(3, rings.size());
-        rings.forEach(r -> assertEquals(4, r.size()));
+        rings.forEach(ring -> assertEquals(4, ring.size()));
     }
 
     @Test
     void trailingUnclosedRingIsNotDropped() {
-        List<GeoPoint> pts = new ArrayList<>(List.of(
-                point(0, 0), point(0, 1), point(1, 1), point(0, 0), // closed
-                point(5, 5), point(5, 6), point(6, 6)               // unclosed
-        ));
-
-        List<List<GeoPoint>> rings = ConfidenceAreaHelper.splitIntoPolygons(pts);
-        assertEquals(2, rings.size(),
-                "trailing unclosed ring must not be silently dropped");
+        List<GeoPoint> points =
+                new ArrayList<>(
+                        List.of(
+                                point(0, 0),
+                                point(0, 1),
+                                point(1, 1),
+                                point(0, 0),
+                                point(5, 5),
+                                point(5, 6),
+                                point(6, 6)));
+        List<List<GeoPoint>> rings = ConfidenceAreaHelper.splitIntoPolygons(points);
+        assertEquals(2, rings.size());
     }
 
-    // ── Live integration ─────────────────────────────────────────────────────
-
-    @Test
-    @EnabledIfEnvironmentVariable(named = "BIGDATACLOUD_API_KEY", matches = ".+")
-    void liveIpGeolocationAndConfidenceArea() {
-        BigDataCloudClient c = new BigDataCloudClient(System.getenv("BIGDATACLOUD_API_KEY"));
-        var geo = c.ipGeolocation().getFull("1.1.1.1", "en");
-        assertEquals("1.1.1.1", geo.ip);
-
-        List<List<GeoPoint>> rings = ConfidenceAreaHelper.splitIntoPolygons(geo.confidenceArea);
-        assertTrue(rings.size() >= 1);
-
-        for (List<GeoPoint> ring : rings) {
-            GeoPoint first = ring.get(0);
-            GeoPoint last = ring.get(ring.size() - 1);
-            assertEquals(first.latitude, last.latitude, 1e-5);
-            assertEquals(first.longitude, last.longitude, 1e-5);
-        }
-    }
-
-    @Test
-    @EnabledIfEnvironmentVariable(named = "BIGDATACLOUD_API_KEY", matches = ".+")
-    void liveInvalidKeySurfacesApiDescription() {
-        BigDataCloudClient bad = new BigDataCloudClient("INVALID");
-
-        BigDataCloudException e = assertThrows(BigDataCloudException.class,
-                () -> bad.ipGeolocation().get("1.1.1.1", "en"));
-
-        assertEquals(403, e.getStatusCode());
-        assertNotNull(e.getApiDescription());
-        assertFalse(e.getApiDescription().isEmpty());
-        assertFalse(e.getMessage().contains("INVALID"),
-                "the API key must never appear in an error message");
+    private static GeoPoint point(double latitude, double longitude) {
+        GeoPoint point = new GeoPoint();
+        point.latitude = latitude;
+        point.longitude = longitude;
+        return point;
     }
 }
