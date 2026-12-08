@@ -120,9 +120,7 @@ abstract class MockSupport {
             assertNotNull(model.extra("zzUnknownFutureField"));
             assertEquals("kept-by-passthrough", model.extra("zzUnknownFutureField").asText());
         }
-        var fields = node.fields();
-        while (fields.hasNext()) {
-            var entry = fields.next();
+        for (var entry : node.properties()) {
             String name = entry.getKey();
             JsonNode child = entry.getValue();
             Field field = findField(bean.getClass(), name);

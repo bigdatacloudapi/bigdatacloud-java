@@ -1,15 +1,15 @@
 package com.bigdatacloud.api;
 
-import com.bigdatacloud.HttpClient;
+import com.bigdatacloud.BdcHttpClient;
 import com.bigdatacloud.models.EmailVerificationResponse;
 import com.bigdatacloud.models.PhoneValidationResponse;
 import java.util.concurrent.CompletableFuture;
 
 /** Phone and email verification. Three endpoints. */
 public class VerificationApi {
-    private final HttpClient http;
+    private final BdcHttpClient http;
 
-    public VerificationApi(HttpClient http) {
+    public VerificationApi(BdcHttpClient http) {
         this.http = http;
     }
 
@@ -22,7 +22,7 @@ public class VerificationApi {
     }
 
     public PhoneValidationResponse validatePhone(String number, String countryCode, String localityLanguage) {
-        return HttpClient.join(validatePhoneAsync(number, countryCode, localityLanguage));
+        return BdcHttpClient.join(validatePhoneAsync(number, countryCode, localityLanguage));
     }
 
     public CompletableFuture<PhoneValidationResponse> validatePhoneAsync(
@@ -48,7 +48,7 @@ public class VerificationApi {
     }
 
     public PhoneValidationResponse validatePhoneByIp(String number, String ip, String localityLanguage) {
-        return HttpClient.join(validatePhoneByIpAsync(number, ip, localityLanguage));
+        return BdcHttpClient.join(validatePhoneByIpAsync(number, ip, localityLanguage));
     }
 
     public CompletableFuture<PhoneValidationResponse> validatePhoneByIpAsync(
@@ -62,7 +62,7 @@ public class VerificationApi {
     }
 
     public EmailVerificationResponse verifyEmail(String emailAddress) {
-        return HttpClient.join(verifyEmailAsync(emailAddress));
+        return BdcHttpClient.join(verifyEmailAsync(emailAddress));
     }
 
     public CompletableFuture<EmailVerificationResponse> verifyEmailAsync(String emailAddress) {

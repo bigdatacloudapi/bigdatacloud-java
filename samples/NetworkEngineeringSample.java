@@ -1,5 +1,6 @@
 import com.bigdatacloud.BigDataCloudClient;
 import com.bigdatacloud.Examples;
+import com.bigdatacloud.api.BgpPrefixesOptions;
 
 /** Calls every network engineering endpoint. Requires BIGDATACLOUD_API_KEY. */
 public class NetworkEngineeringSample {
@@ -21,7 +22,17 @@ public class NetworkEngineeringSample {
 
         var prefixes =
                 client.networkEngineering()
-                        .getBgpPrefixes(Examples.ASN, true, 10, 0, "bgpPrefix", "asc", false, "en");
+                        .getBgpPrefixes(
+                                BgpPrefixesOptions.builder()
+                                        .asn(Examples.ASN)
+                                        .isv4(true)
+                                        .batchSize(10)
+                                        .offset(0)
+                                        .sort("bgpPrefix")
+                                        .order("asc")
+                                        .bogonsOnly(false)
+                                        .localityLanguage("en")
+                                        .build());
         System.out.println("Prefixes total: " + prefixes.total);
 
         var space = client.networkEngineering().getAddressSpaceStatsIpv4();

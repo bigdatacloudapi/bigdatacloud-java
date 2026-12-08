@@ -59,7 +59,11 @@ public final class ClientOptions {
             return this;
         }
 
-        /** Replaces the JDK HTTP client. Useful in tests. Timeouts on this client are the caller's. */
+        /**
+         * Replaces the JDK HTTP client. Useful in tests. Timeouts on this client are the caller's.
+         * Use {@link java.net.http.HttpClient.Redirect#NEVER} so {@code x-bdc-key} is not sent to a
+         * redirect target. The client this SDK builds already does that.
+         */
         public Builder httpClient(java.net.http.HttpClient httpClient) {
             this.httpClient = httpClient;
             return this;

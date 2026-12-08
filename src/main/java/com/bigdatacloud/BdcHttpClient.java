@@ -8,6 +8,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.IOException;
 import java.net.URI;
 import java.net.URLEncoder;
+import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
@@ -19,15 +20,16 @@ import java.util.concurrent.TimeUnit;
 
 /**
  * GET transport for {@code /data/*}. The API key is sent only in the {@code x-bdc-key} header.
- * Retries idempotent GETs on network errors and HTTP 500, 502, 503 and 504.
+ * Redirects are not followed, so the header stays on the original host. Retries idempotent GETs
+ * on network errors and HTTP 500, 502, 503 and 504.
  */
-public final class HttpClient {
+public final class BdcHttpClient {
     private final String apiKey;
     private final ClientOptions options;
-    private final java.net.http.HttpClient javaHttp;
+    private final HttpClient javaHttp;
     private final ObjectMapper mapper;
 
-    public HttpClient(String apiKey, ClientOptions options) {
+    public BdcHttpClient(String apiKey, ClientOptions options) {
         if (apiKey == null || apiKey.isBlank()) {
             throw BigDataCloudException.configuration("BigDataCloud API key must not be empty.");
         }
@@ -39,9 +41,9 @@ public final class HttpClient {
         this.javaHttp =
                 options.httpClient() != null
                         ? options.httpClient()
-                        : java.net.http.HttpClient.newBuilder()
+                        : HttpClient.newBuilder()
                                 .connectTimeout(options.timeout())
-                                .followRedirects(java.net.http.HttpClient.Redirect.NORMAL)
+                                .followRedirects(HttpClient.Redirect.NEVER)
                                 .build();
         this.mapper =
                 new ObjectMapper().configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, true);

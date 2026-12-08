@@ -3,6 +3,7 @@ package com.bigdatacloud;
 import java.io.IOException;
 import java.net.ServerSocket;
 import java.time.Duration;
+import okhttp3.mockwebserver.MockResponse;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -46,9 +47,37 @@ class ErrorMappingTest extends MockSupport {
     }
 
     @Test
-    void quotaFromQuotaWordsWithoutAccessDenied() {
-        BigDataCloudException error = expect(403, "monthly quota exceeded");
-        assertEquals(BigDataCloudException.Kind.QuotaExceeded, error.getKind());
+    void quotaWordAloneIsAccessDenied() {
+        BigDataCloudException error = expect(403, "quota limit exceeded");
+        assertEquals(BigDataCloudException.Kind.AccessDenied, error.getKind());
+        assertEquals(1, server.getRequestCount());
+    }
+
+    @Test
+    void http401IsInvalidRequest() {
+        BigDataCloudException error =
+                expect(401, "access denied or your quota limit has been exceeded");
+        assertEquals(BigDataCloudException.Kind.InvalidRequest, error.getKind());
+        assertEquals(401, error.getStatusCode());
+        assertEquals(1, server.getRequestCount());
+    }
+
+    @Test
+    void redirectsAreNotFollowed() throws Exception {
+        server.enqueue(
+                new MockResponse()
+                        .setResponseCode(302)
+                        .addHeader("Location", server.url("/data/user-risk").toString()));
+        server.enqueue(
+                new MockResponse()
+                        .setResponseCode(200)
+                        .addHeader("Content-Type", "application/json")
+                        .setBody(fixture("user-risk")));
+        BigDataCloudException error =
+                assertThrows(
+                        BigDataCloudException.class, () -> client.ipGeolocation().getUserRisk(Examples.IP));
+        assertEquals(302, error.getStatusCode());
+        assertEquals(1, server.getRequestCount());
     }
 
     @Test

@@ -32,7 +32,7 @@ public class BigDataCloudClient {
     public static final String USER_AGENT =
             "bigdatacloud-java/" + VERSION + " (Java " + System.getProperty("java.version") + ")";
 
-    private final HttpClient http;
+    private final BdcHttpClient http;
     private final IpGeolocationApi ipGeolocation;
     private final ReverseGeocodingApi reverseGeocoding;
     private final VerificationApi verification;
@@ -43,7 +43,7 @@ public class BigDataCloudClient {
     }
 
     public BigDataCloudClient(String apiKey, ClientOptions options) {
-        this.http = new HttpClient(apiKey, options);
+        this.http = new BdcHttpClient(apiKey, options);
         this.ipGeolocation = new IpGeolocationApi(http);
         this.reverseGeocoding = new ReverseGeocodingApi(http);
         this.verification = new VerificationApi(http);

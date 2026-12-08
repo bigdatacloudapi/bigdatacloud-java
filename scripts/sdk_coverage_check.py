@@ -5,7 +5,8 @@ Usage:  python3 scripts/sdk_coverage_check.py --manifest endpoints.json --src sr
         [--passthrough]   (for thin wrappers such as the MCP server: skip the response-field check)
 Exit code 0 = pass, 1 = failures. Python 3.8+, standard library only. Language-agnostic text matching, so it is a floor, not a proof:
 it catches a missing endpoint, a missing/misnamed query parameter, a missing documented response field, a banned endpoint/field,
-a missing x-bdc-key header, query-string keys, and banned example IPs. Behavioural correctness is covered by the unit tests.
+a missing x-bdc-key header, query-string keys, banned example IPs, and a /data or /graphql path whose slug is not a
+public REST endpoint. Behavioural correctness is covered by the unit tests.
 """
 import argparse, json, os, re, sys
 SKIP={'node_modules','.git','dist','build','target','vendor','__pycache__','.venv','venv','bin','obj','coverage','.gradle'}
@@ -13,6 +14,7 @@ TESTY=re.compile(r'(^|/)(tests?|spec|__tests__|testdata|fixtures)(/|$)|(_test\.g
 EXT={'.ts','.js','.mjs','.cjs','.py','.php','.cs','.java','.kt','.go','.rb','.rs','.swift','.dart'}
 BANNED_FIELDS=['isKnownAsDatacenter','isKnownAsBot','isBlacklistedAaTools']
 BANNED_IPS=['8.8.8.8','1.1.1.1','144.6.31.215']
+PATH_LITERAL=re.compile(r'/(data|graphql)/([A-Za-z0-9][A-Za-z0-9_-]*)')
 def walk(paths, exts=None, include_tests=False):
     for p in paths:
         if os.path.isfile(p): yield p; continue
@@ -34,10 +36,18 @@ def flat(fields,prefix=''):
     for f in fields:
         yield f['name']
         if f.get('fields'): yield from flat(f['fields'])
+def public_slugs(M):
+    slugs=set()
+    for e in M.get('restEndpoints') or []:
+        if e.get('id'): slugs.add(e['id'])
+        path=(e.get('path') or '').rstrip('/')
+        if path:
+            slugs.add(path.split('/')[-1])
+    return slugs
 def main():
     ap=argparse.ArgumentParser(); ap.add_argument('--manifest',required=True); ap.add_argument('--src',action='append',required=True)
     ap.add_argument('--docs',action='append',default=[]); ap.add_argument('--passthrough',action='store_true')
-    a=ap.parse_args(); M=json.load(open(a.manifest)); fails=[]; warns=[]
+    a=ap.parse_args(); M=json.load(open(a.manifest)); fails=[]; warns=[]; slugs=public_slugs(M)
     src=read(a.src,exts=EXT); blob='\n'.join(t for _,t in src); nblob=norm(blob)
     if not src: print('No source files found under',a.src); return 1
     for e in M['restEndpoints']:
@@ -69,9 +79,42 @@ def main():
                 if re.search(r'(?<![\d.])'+re.escape(ip)+r'(?![\d])',t): fails.append(f"banned example IP {ip} in {fp}")
             if re.search(r'[?&]key=',t) and fp.lower().endswith(('.md','.txt')): fails.append(f"query-string key shown in docs: {fp}")
             if '/data/countries' in t: fails.append(f"/data/countries referenced in {fp}")
+            for m in PATH_LITERAL.finditer(t):
+                if m.group(2) not in slugs:
+                    fails.append(f"non-public endpoint {m.group(0)} in {fp}")
     fails=list(dict.fromkeys(fails))
     for w in warns: print('WARN:',w)
     for f in fails: print('FAIL:',f)
     print(f"{len(M['restEndpoints'])} endpoints checked, {len(fails)} failure(s), {len(warns)} warning(s)")
     return 1 if fails else 0
-if __name__=='__main__': sys.exit(main())
+def self_test():
+    """A file that names a /data slug outside restEndpoints must fail. The real tree must pass."""
+    import subprocess, tempfile
+    root=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    script=os.path.abspath(__file__)
+    cmd=[sys.executable, script, '--manifest', os.path.join(root,'endpoints.json'),
+         '--src', os.path.join(root,'src'),
+         '--docs', os.path.join(root,'README.md'),
+         '--docs', os.path.join(root,'samples'),
+         '--docs', os.path.join(root,'src','test'),
+         '--docs', os.path.join(root,'CHANGELOG.md')]
+    good=subprocess.run(cmd, cwd=root, capture_output=True, text=True)
+    if good.returncode!=0 or '0 failure(s)' not in good.stdout:
+        sys.stdout.write(good.stdout); sys.stderr.write(good.stderr)
+        print('self-test: the repository tree should pass')
+        return 1
+    with tempfile.TemporaryDirectory() as tmp:
+        bad_path=os.path.join(tmp,'bad.md')
+        with open(bad_path,'w',encoding='utf-8') as handle:
+            handle.write('Call /data/'+'not-a-public-endpoint from nowhere.\n')
+        bad=subprocess.run(cmd+['--docs', bad_path], cwd=root, capture_output=True, text=True)
+    if bad.returncode==0 or 'not-a-public-endpoint' not in bad.stdout:
+        sys.stdout.write(bad.stdout)
+        print('self-test: an unknown /data path should fail')
+        return 1
+    print('self-test passed')
+    print(good.stdout.strip().splitlines()[-1])
+    return 0
+if __name__=='__main__':
+    if '--self-test' in sys.argv: sys.exit(self_test())
+    sys.exit(main())

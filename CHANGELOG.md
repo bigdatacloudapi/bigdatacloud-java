@@ -25,7 +25,12 @@ First release prepared for Maven Central. The package has not been published.
 
 ### Changed
 
-- The API key is sent in the `x-bdc-key` header. It is no longer placed in the query string.
+- The API key is sent in the `x-bdc-key` header. It is no longer placed in the query string. Redirects are not followed, so the header stays on the original host.
+- `network.totalAddresses`, and `totalAnnounced`, `size` and `totalAddresses` on CIDR and address-space models, are `BigInteger`. Counts above 64 bits stay exact.
+- HTTP 403 is `QuotaExceeded` only when the description contains both "monthly" and "reached". The generic "access denied or your quota limit has been exceeded" sentence is `InvalidKey`. Any other 403 is `AccessDenied`. HTTP 401 is `InvalidRequest`.
+- `getBgpPrefixes()` takes no arguments. `BgpPrefixesOptions` carries the optional filters.
+- The transport class is `BdcHttpClient`, so it does not shadow `java.net.http.HttpClient`.
+- Jackson is 2.23.0.
 - `BigDataCloudClient.fromEnvironment()` and the constructor read `BIGDATACLOUD_API_KEY`. A missing key fails before any request, with kind Configuration.
 - Optional parameters are omitted unless the caller sets them. The server applies its own defaults. `getReceivingFrom` and `getTransitTo` still send `batchSize` and `offset`, defaulting to 10 and 0.
 - `getCountryByIp` returns the full response (`ip`, `localityLanguageRequested`, `isReachableGlobally`, `country`, `lastUpdated`) instead of only the nested country.

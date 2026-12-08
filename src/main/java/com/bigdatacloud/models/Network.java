@@ -1,5 +1,6 @@
 package com.bigdatacloud.models;
 
+import java.math.BigInteger;
 import java.util.List;
 
 /** BGP network block nested under geolocation and network-by-CIDR responses. */
@@ -14,7 +15,7 @@ public class Network extends ApiModel {
     public String bgpPrefix;
     public String bgpPrefixNetworkAddress;
     public String bgpPrefixLastAddress;
-    public Long totalAddresses;
+    public BigInteger totalAddresses;
     public List<Carrier> carriers;
     public List<Carrier> viaCarriers;
     public Long totalSubnets;

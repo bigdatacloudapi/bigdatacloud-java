@@ -53,7 +53,7 @@ Samples and tests use the same address as `com.bigdatacloud.Examples.IP`, so it 
 
 Set `BIGDATACLOUD_API_KEY` and call `BigDataCloudClient.fromEnvironment()`, or pass the key to `new BigDataCloudClient(apiKey)`. Every request sends it in the `x-bdc-key` header. The SDK does not put the key in the URL, in logs, or in exception text (a stored error body keeps at most the first four characters).
 
-This is a server-side client. Do not ship the key in a browser, a mobile app, or any other client-side bundle. For keyless client-side geocoding, use the packages on the [SDK page](https://www.bigdatacloud.com/docs/sdks) and the [free APIs](https://www.bigdatacloud.com/free-api), including `bigdatacloud-reverse-geocode-client`, `@bigdatacloudapi/react-reverse-geocode-client` and `@bigdatacloudapi/vue-reverse-geocode-client`.
+This is a server-side client. The HTTP client does not follow redirects, so `x-bdc-key` stays on `api-bdc.net`. Do not ship the key in a browser, a mobile app, or any other client-side bundle. For keyless client-side geocoding, use the packages on the [SDK page](https://www.bigdatacloud.com/docs/sdks) and the [free APIs](https://www.bigdatacloud.com/free-api), including `bigdatacloud-reverse-geocode-client`, `@bigdatacloudapi/react-reverse-geocode-client` and `@bigdatacloudapi/vue-reverse-geocode-client`.
 
 `ClientOptions` can set the base URL (default `https://api-bdc.net`), the timeout (default 30 seconds) and `maxRetries` (default 2). You can also supply your own `java.net.http.HttpClient`.
 
@@ -134,15 +134,15 @@ Failures throw `BigDataCloudException`. `getKind()` is stable.
 | Kind | When |
 |---|---|
 | Configuration | Missing API key, or a value rejected before the request (empty required text, latitude or longitude out of range, `batchSize` above its maximum) |
-| InvalidKey | HTTP 403 and the description indicates a missing, invalid or unauthorised key |
-| QuotaExceeded | HTTP 403 and the description indicates the monthly quota or limit was exceeded |
-| AccessDenied | HTTP 403 when the description matches neither of those |
+| InvalidKey | HTTP 403 whose description is the invalid-key sentence ("access denied or your quota limit has been exceeded"), or otherwise names a key |
+| QuotaExceeded | HTTP 403 whose description contains both "monthly" and "reached" |
+| AccessDenied | Any other HTTP 403. The word "quota" on its own is not enough |
 | NotFound | HTTP 404 |
-| InvalidRequest | HTTP 400 and 405, including an invalid IP address |
+| InvalidRequest | HTTP 400, 401 and 405, including an invalid IP address. The API does not send HTTP 401 |
 | Server | HTTP 5xx after retries, or a 200 body that could not be decoded |
 | Network | Connection failure or timeout |
 
-A 403 whose description contains both "access denied" and quota words is `InvalidKey`. That matches the invalid-key sentence published in the authentication docs. The monthly-cap sentence ("maximum allowed" / "has been reached") is `QuotaExceeded`.
+A 403 whose description is "access denied or your quota limit has been exceeded" is `InvalidKey`. A 403 whose description contains both "monthly" and "reached" (the monthly cap: "the maximum allowed amount of monthly api requests has been reached") is `QuotaExceeded`. Any other 403 is `AccessDenied`.
 
 ```java
 try {
@@ -165,7 +165,7 @@ JsonNode extra = geo.extra("someNewField");
 JsonNode nested = geo.country.extra("someNewField");
 ```
 
-`client.request("/data/some-new-endpoint", params)` returns the parsed JSON for a path under `/data/` that this SDK does not wrap yet. The key is still sent only in the header.
+`client.request(path, params)` returns the parsed JSON for a path under `/data/` that this SDK does not wrap yet. The key is still sent only in the header.
 
 ## Versioning and changelog
 
@@ -183,7 +183,7 @@ Documentation: [bigdatacloud.com/docs](https://www.bigdatacloud.com/docs).
 
 ```bash
 mvn -B verify
-python3 scripts/sdk_coverage_check.py --manifest endpoints.json --src src --docs README.md --docs samples --docs CHANGELOG.md
+python3 scripts/sdk_coverage_check.py --manifest endpoints.json --src src --docs README.md --docs samples --docs src/test --docs CHANGELOG.md
 ```
 
 Release dry run (does not upload). It needs a local GnuPG key. Pass the passphrase in `MAVEN_GPG_PASSPHRASE`. Use a throwaway key, not a production signing key:

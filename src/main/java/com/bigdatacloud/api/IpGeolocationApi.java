@@ -1,6 +1,6 @@
 package com.bigdatacloud.api;
 
-import com.bigdatacloud.HttpClient;
+import com.bigdatacloud.BdcHttpClient;
 import com.bigdatacloud.models.AsnInfoResponse;
 import com.bigdatacloud.models.CountryByIpResponse;
 import com.bigdatacloud.models.CountryInfo;
@@ -16,9 +16,9 @@ import java.util.concurrent.CompletableFuture;
 
 /** IP geolocation package. Twelve endpoints. Optional parameters are omitted unless you set them. */
 public class IpGeolocationApi {
-    private final HttpClient http;
+    private final BdcHttpClient http;
 
-    public IpGeolocationApi(HttpClient http) {
+    public IpGeolocationApi(BdcHttpClient http) {
         this.http = http;
     }
 
@@ -33,7 +33,7 @@ public class IpGeolocationApi {
     }
 
     public IpGeolocationResponse get(String ip, String localityLanguage) {
-        return HttpClient.join(getAsync(ip, localityLanguage));
+        return BdcHttpClient.join(getAsync(ip, localityLanguage));
     }
 
     public CompletableFuture<IpGeolocationResponse> getAsync(String ip, String localityLanguage) {
@@ -49,7 +49,7 @@ public class IpGeolocationApi {
 
     public IpGeolocationWithConfidenceAreaResponse getWithConfidenceArea(
             String ip, String localityLanguage) {
-        return HttpClient.join(getWithConfidenceAreaAsync(ip, localityLanguage));
+        return BdcHttpClient.join(getWithConfidenceAreaAsync(ip, localityLanguage));
     }
 
     public CompletableFuture<IpGeolocationWithConfidenceAreaResponse> getWithConfidenceAreaAsync(
@@ -65,7 +65,7 @@ public class IpGeolocationApi {
     }
 
     public IpGeolocationFullResponse getFull(String ip, String localityLanguage) {
-        return HttpClient.join(getFullAsync(ip, localityLanguage));
+        return BdcHttpClient.join(getFullAsync(ip, localityLanguage));
     }
 
     public CompletableFuture<IpGeolocationFullResponse> getFullAsync(String ip, String localityLanguage) {
@@ -80,7 +80,7 @@ public class IpGeolocationApi {
     }
 
     public CountryByIpResponse getCountryByIp(String ip, String localityLanguage) {
-        return HttpClient.join(getCountryByIpAsync(ip, localityLanguage));
+        return BdcHttpClient.join(getCountryByIpAsync(ip, localityLanguage));
     }
 
     public CompletableFuture<CountryByIpResponse> getCountryByIpAsync(String ip, String localityLanguage) {
@@ -95,7 +95,7 @@ public class IpGeolocationApi {
     }
 
     public CountryInfo getCountryInfo(String code, String localityLanguage) {
-        return HttpClient.join(getCountryInfoAsync(code, localityLanguage));
+        return BdcHttpClient.join(getCountryInfoAsync(code, localityLanguage));
     }
 
     public CompletableFuture<CountryInfo> getCountryInfoAsync(String code, String localityLanguage) {
@@ -111,7 +111,7 @@ public class IpGeolocationApi {
     }
 
     public HazardReport getHazardReport(String ip) {
-        return HttpClient.join(getHazardReportAsync(ip));
+        return BdcHttpClient.join(getHazardReportAsync(ip));
     }
 
     public CompletableFuture<HazardReport> getHazardReportAsync(String ip) {
@@ -123,7 +123,7 @@ public class IpGeolocationApi {
     }
 
     public UserRisk getUserRisk(String ip) {
-        return HttpClient.join(getUserRiskAsync(ip));
+        return BdcHttpClient.join(getUserRiskAsync(ip));
     }
 
     public CompletableFuture<UserRisk> getUserRiskAsync(String ip) {
@@ -135,7 +135,7 @@ public class IpGeolocationApi {
     }
 
     public AsnInfoResponse getAsnInfo(String asn, String localityLanguage) {
-        return HttpClient.join(getAsnInfoAsync(asn, localityLanguage));
+        return BdcHttpClient.join(getAsnInfoAsync(asn, localityLanguage));
     }
 
     public CompletableFuture<AsnInfoResponse> getAsnInfoAsync(String asn, String localityLanguage) {
@@ -151,7 +151,7 @@ public class IpGeolocationApi {
     }
 
     public NetworkByIpResponse getNetworkByIp(String ip, String localityLanguage) {
-        return HttpClient.join(getNetworkByIpAsync(ip, localityLanguage));
+        return BdcHttpClient.join(getNetworkByIpAsync(ip, localityLanguage));
     }
 
     public CompletableFuture<NetworkByIpResponse> getNetworkByIpAsync(String ip, String localityLanguage) {
@@ -166,7 +166,7 @@ public class IpGeolocationApi {
     }
 
     public TimezoneResponse getTimezoneByIanaId(String timeZoneId, Long utcReference) {
-        return HttpClient.join(getTimezoneByIanaIdAsync(timeZoneId, utcReference));
+        return BdcHttpClient.join(getTimezoneByIanaIdAsync(timeZoneId, utcReference));
     }
 
     public CompletableFuture<TimezoneResponse> getTimezoneByIanaIdAsync(String timeZoneId, Long utcReference) {
@@ -186,7 +186,7 @@ public class IpGeolocationApi {
     }
 
     public TimezoneResponse getTimezoneByIp(String ip, Long utcReference) {
-        return HttpClient.join(getTimezoneByIpAsync(ip, utcReference));
+        return BdcHttpClient.join(getTimezoneByIpAsync(ip, utcReference));
     }
 
     public CompletableFuture<TimezoneResponse> getTimezoneByIpAsync(String ip, Long utcReference) {
@@ -197,7 +197,7 @@ public class IpGeolocationApi {
     }
 
     public UserAgentResponse parseUserAgent(String userAgentRaw) {
-        return HttpClient.join(parseUserAgentAsync(userAgentRaw));
+        return BdcHttpClient.join(parseUserAgentAsync(userAgentRaw));
     }
 
     public CompletableFuture<UserAgentResponse> parseUserAgentAsync(String userAgentRaw) {

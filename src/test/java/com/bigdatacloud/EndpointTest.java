@@ -237,7 +237,7 @@ class EndpointTest extends MockSupport {
         assertFixture("prefixes-list", page);
 
         enqueue("prefixes-list");
-        client.networkEngineering().getBgpPrefixes(null, null, null, null, null, null, null, null);
+        client.networkEngineering().getBgpPrefixes();
         take(
                 "/data/prefixes-list",
                 Map.of(),
@@ -249,6 +249,16 @@ class EndpointTest extends MockSupport {
                 "order",
                 "bogonsOnly",
                 "localityLanguage");
+
+        enqueue("prefixes-list");
+        client.networkEngineering()
+                .getBgpPrefixes(
+                        com.bigdatacloud.api.BgpPrefixesOptions.builder()
+                                .asn(Examples.ASN)
+                                .isv4(true)
+                                .batchSize(10)
+                                .build());
+        take("/data/prefixes-list", Map.of("asn", Examples.ASN, "isv4", "true", "batchSize", "10"), "offset");
     }
 
     @Test

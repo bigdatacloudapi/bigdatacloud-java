@@ -1,6 +1,6 @@
 package com.bigdatacloud.api;
 
-import com.bigdatacloud.HttpClient;
+import com.bigdatacloud.BdcHttpClient;
 import com.bigdatacloud.models.ReverseGeocodeResponse;
 import com.bigdatacloud.models.ReverseGeocodeWithTimezoneResponse;
 import com.bigdatacloud.models.TimezoneResponse;
@@ -8,9 +8,9 @@ import java.util.concurrent.CompletableFuture;
 
 /** Reverse geocoding package. Three endpoints. */
 public class ReverseGeocodingApi {
-    private final HttpClient http;
+    private final BdcHttpClient http;
 
-    public ReverseGeocodingApi(HttpClient http) {
+    public ReverseGeocodingApi(BdcHttpClient http) {
         this.http = http;
     }
 
@@ -19,7 +19,7 @@ public class ReverseGeocodingApi {
     }
 
     public ReverseGeocodeResponse reverseGeocode(double latitude, double longitude, String localityLanguage) {
-        return HttpClient.join(reverseGeocodeAsync(latitude, longitude, localityLanguage));
+        return BdcHttpClient.join(reverseGeocodeAsync(latitude, longitude, localityLanguage));
     }
 
     public CompletableFuture<ReverseGeocodeResponse> reverseGeocodeAsync(
@@ -39,7 +39,7 @@ public class ReverseGeocodingApi {
 
     public ReverseGeocodeWithTimezoneResponse reverseGeocodeWithTimezone(
             double latitude, double longitude, String localityLanguage) {
-        return HttpClient.join(reverseGeocodeWithTimezoneAsync(latitude, longitude, localityLanguage));
+        return BdcHttpClient.join(reverseGeocodeWithTimezoneAsync(latitude, longitude, localityLanguage));
     }
 
     public CompletableFuture<ReverseGeocodeWithTimezoneResponse> reverseGeocodeWithTimezoneAsync(
@@ -58,7 +58,7 @@ public class ReverseGeocodingApi {
     }
 
     public TimezoneResponse getTimezoneByLocation(double latitude, double longitude, Long utcReference) {
-        return HttpClient.join(getTimezoneByLocationAsync(latitude, longitude, utcReference));
+        return BdcHttpClient.join(getTimezoneByLocationAsync(latitude, longitude, utcReference));
     }
 
     public CompletableFuture<TimezoneResponse> getTimezoneByLocationAsync(

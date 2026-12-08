@@ -10,12 +10,12 @@ public class BigDataCloudException extends RuntimeException {
     /**
      * Stable error kind. Names match the shared SDK standard.
      *
-     * <p>A 403 whose description matches {@code key}, {@code unauthori} or {@code access denied} is
-     * {@link #InvalidKey}, even when that sentence also contains quota words. The published
-     * authentication docs use "access denied or your quota limit has been exceeded" for a missing
-     * or invalid key, and a separate "monthly … has been reached" sentence for quota. Other
-     * {@code quota}, {@code limit} or {@code exceed} descriptions, and the documented monthly-cap
-     * sentence, are {@link #QuotaExceeded}. Anything else on 403 is {@link #AccessDenied}.
+     * <p>On HTTP 403, a description that contains both {@code monthly} and {@code reached} is
+     * {@link #QuotaExceeded}. The generic invalid-key sentence ("access denied or your quota limit
+     * has been exceeded"), and any other description that names a key or says unauthorised or
+     * access denied, is {@link #InvalidKey}. Any other 403 is {@link #AccessDenied}. The word
+     * quota on its own is not enough. HTTP 401 is {@link #InvalidRequest}; the API does not send
+     * that status.
      */
     public enum Kind {
         Configuration,
@@ -121,20 +121,11 @@ public class BigDataCloudException extends RuntimeException {
 
     static Kind classify403(String description) {
         String text = description == null ? "" : description.toLowerCase(java.util.Locale.ROOT);
-        boolean keyOrAccess =
-                text.contains("key") || text.contains("unauthori") || text.contains("access denied");
-        boolean quotaWords =
-                text.contains("quota") || text.contains("limit") || text.contains("exceed");
-        boolean documentedMonthlyCap =
-                text.contains("monthly") && (text.contains("reached") || text.contains("maximum allowed"));
-        if (documentedMonthlyCap && !text.contains("key") && !text.contains("unauthori")) {
+        if (text.contains("monthly") && text.contains("reached")) {
             return Kind.QuotaExceeded;
         }
-        if (keyOrAccess) {
+        if (text.contains("key") || text.contains("unauthori") || text.contains("access denied")) {
             return Kind.InvalidKey;
-        }
-        if (quotaWords) {
-            return Kind.QuotaExceeded;
         }
         return Kind.AccessDenied;
     }

@@ -1,6 +1,7 @@
 package com.bigdatacloud.models;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import java.math.BigInteger;
 import java.util.List;
 
 /**
@@ -12,8 +13,8 @@ public class CidrNetwork extends ApiModel {
     public String cidr;
     public String type;
     public Long deepCount;
-    public Long totalAnnounced;
-    public Long size;
+    public BigInteger totalAnnounced;
+    public BigInteger size;
     public Long bogonsCount;
     public List<JsonNode> subnets;
     public String registry;
@@ -26,7 +27,7 @@ public class CidrNetwork extends ApiModel {
     public String bgpPrefix;
     public String bgpPrefixNetworkAddress;
     public String bgpPrefixLastAddress;
-    public Long totalAddresses;
+    public BigInteger totalAddresses;
     public List<Carrier> carriers;
     public List<Carrier> viaCarriers;
     public Long totalSubnets;

@@ -1,6 +1,6 @@
 package com.bigdatacloud.api;
 
-import com.bigdatacloud.HttpClient;
+import com.bigdatacloud.BdcHttpClient;
 import com.bigdatacloud.models.AddressSpaceStatsResponse;
 import com.bigdatacloud.models.AsnInfoFullResponse;
 import com.bigdatacloud.models.AsnRankListResponse;
@@ -15,9 +15,9 @@ import java.util.concurrent.CompletableFuture;
  * offset}; the no-argument forms default those to 10 and 0.
  */
 public class NetworkEngineeringApi {
-    private final HttpClient http;
+    private final BdcHttpClient http;
 
-    public NetworkEngineeringApi(HttpClient http) {
+    public NetworkEngineeringApi(BdcHttpClient http) {
         this.http = http;
     }
 
@@ -30,7 +30,7 @@ public class NetworkEngineeringApi {
     }
 
     public AsnInfoFullResponse getAsnInfoFull(String asn, String localityLanguage, Integer peersCap) {
-        return HttpClient.join(getAsnInfoFullAsync(asn, localityLanguage, peersCap));
+        return BdcHttpClient.join(getAsnInfoFullAsync(asn, localityLanguage, peersCap));
     }
 
     public CompletableFuture<AsnInfoFullResponse> getAsnInfoFullAsync(
@@ -54,7 +54,7 @@ public class NetworkEngineeringApi {
 
     public AsnInfoFullResponse getReceivingFrom(
             String asn, int batchSize, int offset, String localityLanguage) {
-        return HttpClient.join(getReceivingFromAsync(asn, batchSize, offset, localityLanguage));
+        return BdcHttpClient.join(getReceivingFromAsync(asn, batchSize, offset, localityLanguage));
     }
 
     public CompletableFuture<AsnInfoFullResponse> getReceivingFromAsync(
@@ -85,7 +85,7 @@ public class NetworkEngineeringApi {
     }
 
     public AsnInfoFullResponse getTransitTo(String asn, int batchSize, int offset, String localityLanguage) {
-        return HttpClient.join(getTransitToAsync(asn, batchSize, offset, localityLanguage));
+        return BdcHttpClient.join(getTransitToAsync(asn, batchSize, offset, localityLanguage));
     }
 
     public CompletableFuture<AsnInfoFullResponse> getTransitToAsync(
@@ -116,7 +116,7 @@ public class NetworkEngineeringApi {
 
     public AsnRankListResponse getAsnRankList(
             Integer batchSize, Integer offset, String sort, String order, String localityLanguage) {
-        return HttpClient.join(getAsnRankListAsync(batchSize, offset, sort, order, localityLanguage));
+        return BdcHttpClient.join(getAsnRankListAsync(batchSize, offset, sort, order, localityLanguage));
     }
 
     public CompletableFuture<AsnRankListResponse> getAsnRankListAsync(
@@ -138,8 +138,23 @@ public class NetworkEngineeringApi {
                 AsnRankListResponse.class);
     }
 
+    /** Every prefix, with no filters. The server applies its own defaults. */
+    public PrefixesListResponse getBgpPrefixes() {
+        return getBgpPrefixes(BgpPrefixesOptions.builder().build());
+    }
+
+    public PrefixesListResponse getBgpPrefixes(BgpPrefixesOptions options) {
+        return BdcHttpClient.join(getBgpPrefixesAsync(options));
+    }
+
     public PrefixesListResponse getBgpPrefixes(String asn, boolean ipv4, int batchSize, int offset) {
-        return getBgpPrefixes(asn, ipv4, batchSize, offset, null, null, null, null);
+        return getBgpPrefixes(
+                BgpPrefixesOptions.builder()
+                        .asn(asn)
+                        .isv4(ipv4)
+                        .batchSize(batchSize)
+                        .offset(offset)
+                        .build());
     }
 
     public PrefixesListResponse getBgpPrefixes(
@@ -151,9 +166,42 @@ public class NetworkEngineeringApi {
             String order,
             Boolean bogonsOnly,
             String localityLanguage) {
-        return HttpClient.join(
-                getBgpPrefixesAsync(
-                        asn, isv4, batchSize, offset, sort, order, bogonsOnly, localityLanguage));
+        return getBgpPrefixes(
+                BgpPrefixesOptions.builder()
+                        .asn(asn)
+                        .isv4(isv4)
+                        .batchSize(batchSize)
+                        .offset(offset)
+                        .sort(sort)
+                        .order(order)
+                        .bogonsOnly(bogonsOnly)
+                        .localityLanguage(localityLanguage)
+                        .build());
+    }
+
+    public CompletableFuture<PrefixesListResponse> getBgpPrefixesAsync(BgpPrefixesOptions options) {
+        BgpPrefixesOptions request = options == null ? BgpPrefixesOptions.builder().build() : options;
+        Checks.max("batchSize", request.batchSize(), 1000);
+        return http.getAsync(
+                "/data/prefixes-list",
+                Checks.query(
+                        "bogonsOnly",
+                        request.bogonsOnly(),
+                        "batchSize",
+                        request.batchSize(),
+                        "offset",
+                        request.offset(),
+                        "sort",
+                        request.sort(),
+                        "order",
+                        request.order(),
+                        "asn",
+                        request.asn(),
+                        "localityLanguage",
+                        request.localityLanguage(),
+                        "isv4",
+                        request.isv4()),
+                PrefixesListResponse.class);
     }
 
     public CompletableFuture<PrefixesListResponse> getBgpPrefixesAsync(
@@ -165,31 +213,21 @@ public class NetworkEngineeringApi {
             String order,
             Boolean bogonsOnly,
             String localityLanguage) {
-        Checks.max("batchSize", batchSize, 1000);
-        return http.getAsync(
-                "/data/prefixes-list",
-                Checks.query(
-                        "bogonsOnly",
-                        bogonsOnly,
-                        "batchSize",
-                        batchSize,
-                        "offset",
-                        offset,
-                        "sort",
-                        sort,
-                        "order",
-                        order,
-                        "asn",
-                        asn,
-                        "localityLanguage",
-                        localityLanguage,
-                        "isv4",
-                        isv4),
-                PrefixesListResponse.class);
+        return getBgpPrefixesAsync(
+                BgpPrefixesOptions.builder()
+                        .asn(asn)
+                        .isv4(isv4)
+                        .batchSize(batchSize)
+                        .offset(offset)
+                        .sort(sort)
+                        .order(order)
+                        .bogonsOnly(bogonsOnly)
+                        .localityLanguage(localityLanguage)
+                        .build());
     }
 
     public AddressSpaceStatsResponse getAddressSpaceStatsIpv4() {
-        return HttpClient.join(getAddressSpaceStatsIpv4Async());
+        return BdcHttpClient.join(getAddressSpaceStatsIpv4Async());
     }
 
     public CompletableFuture<AddressSpaceStatsResponse> getAddressSpaceStatsIpv4Async() {
@@ -210,7 +248,7 @@ public class NetworkEngineeringApi {
             String localityLanguage,
             Integer subnetsBatchSize,
             Integer subnetsOffset) {
-        return HttpClient.join(
+        return BdcHttpClient.join(
                 getNetworksByCidrAsync(cidr, depthLimit, localityLanguage, subnetsBatchSize, subnetsOffset));
     }
 
@@ -248,7 +286,7 @@ public class NetworkEngineeringApi {
 
     public TorExitNodesResponse getTorExitNodes(
             Integer batchSize, Integer offset, String sort, String order, String localityLanguage) {
-        return HttpClient.join(getTorExitNodesAsync(batchSize, offset, sort, order, localityLanguage));
+        return BdcHttpClient.join(getTorExitNodesAsync(batchSize, offset, sort, order, localityLanguage));
     }
 
     public CompletableFuture<TorExitNodesResponse> getTorExitNodesAsync(
