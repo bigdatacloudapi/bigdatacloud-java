@@ -1,24 +1,68 @@
 # Changelog
 
-All notable changes to the BigDataCloud Java SDK will be documented here.
+All notable changes to the BigDataCloud Java SDK are documented here.
 
-This project follows [Semantic Versioning](https://semver.org/).
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project follows [Semantic Versioning](https://semver.org/).
 
----
+## [1.1.0] - 2026-12-08
+
+First release prepared for Maven Central. The package has not been published.
+
+### Added
+
+- `getAddressSpaceStatsIpv4` for IPv4 address-space monitoring.
+- Optional parameters that the public API accepts and this SDK previously dropped, including `utcReference`, `peersCap`, `sort`, `order`, `bogonsOnly`, `depthLimit`, `subnetsBatchSize` and `subnetsOffset`.
+- Nullable models for every documented response field, including nested objects.
+- `getRaw()` and `extra(name)` so a field the SDK does not model yet is still readable, including on nested objects.
+- `request(path, params)` for a GET under `/data/` that the SDK does not wrap yet.
+- Typed errors with a stable `kind`: Configuration, InvalidKey, QuotaExceeded, AccessDenied, NotFound, InvalidRequest, Server and Network.
+- Retries with jitter for network errors and HTTP 500, 502, 503 and 504. `maxRetries` defaults to 2.
+- `ClientOptions` for base URL, timeout and a caller-supplied `java.net.http.HttpClient`.
+- `CompletableFuture` variants (`getAsync`, and the same suffix on the other endpoints) using `HttpClient.sendAsync`.
+- Mocked tests for all 26 endpoints, plus key-gated live tests that skip when `BIGDATACLOUD_API_KEY` is unset.
+- GitHub Actions CI, Dependabot, and a release workflow that signs and deploys only from the protected `release` environment.
+
+### Changed
+
+- The API key is sent in the `x-bdc-key` header. It is no longer placed in the query string.
+- `BigDataCloudClient.fromEnvironment()` and the constructor read `BIGDATACLOUD_API_KEY`. A missing key fails before any request, with kind Configuration.
+- Optional parameters are omitted unless the caller sets them. The server applies its own defaults. `getReceivingFrom` and `getTransitTo` still send `batchSize` and `offset`, defaulting to 10 and 0.
+- `getCountryByIp` returns the full response (`ip`, `localityLanguageRequested`, `isReachableGlobally`, `country`, `lastUpdated`) instead of only the nested country.
+- `validatePhoneByIp` accepts a null IP, which means the caller's address. Pass the end user's address when the client runs on a server.
+- Boolean and numeric fields are nullable. A missing value stays null.
+- Integer counts use `Long`, so address totals above 2^31-1 are not truncated. `asnNumeric` stays a 64-bit value.
+- The location field that the API calls `localityName` is now `localityName` (it was previously exposed as `locality`).
+- User-Agent version is read from the Maven project version (`1.1.0`).
+- Supported runtime is Java 17 or newer (17, 21 and 25 in CI). Java 11 no longer receives free public security updates from most distributors.
+- Example calls use the shared example IP `54.91.86.70` (`Examples.IP`), which is still pending owner approval.
+
+### Deprecated
+
+- No method was renamed, so there is no deprecated alias. Existing public method names already matched the canonical names.
+
+### Removed
+
+- `getAllCountries`. That call is not part of the public API.
+- Undocumented hazard members `isKnownAsDatacenter`, `isKnownAsBot` and `isBlacklistedAaTools`. If a response ever includes them, they remain available through `extra(name)` and `getRaw()`.
+- Undocumented members that this SDK used to invent, including `HazardReport.userRisk`, `HazardReport.securityThreat` (security threat is a field of the full geolocation response), `Location.isEuropeanUnion` and `Currency.isoName`.
+
+### Security
+
+- The API key is no longer written into request URLs. Error messages and stored error bodies redact the key, keeping at most the first four characters.
+
+## [1.0.1] - 2026-04-11
+
+### Changed
+
+- User-Agent identifies official SDK traffic.
+- API error responses surface the `description` field.
 
 ## [1.0.0] - 2026-04-11
 
-### Initial Release
-- Full typed client with 4 API groups: IP Geolocation, Reverse Geocoding, Verification, Network Engineering
-- All 13 IP Geolocation endpoints covered
-- All 3 Reverse Geocoding endpoints covered
-- All 3 Verification endpoints covered (phone + email)
-- All 7 Network Engineering endpoints covered
-- `ConfidenceAreaHelper.splitIntoPolygons()` for multi-polygon confidence areas
-- `BigDataCloudClient.fromEnvironment()` factory reading `BIGDATACLOUD_API_KEY`
-- `validatePhone` and `validatePhoneByIp` require explicit country/IP — never silently uses server IP
-- `asnNumeric` typed as `long` to handle 4-byte ASN values > 2^31
-- Java 11+ `HttpClient` (stdlib) — zero additional HTTP dependencies
-- Jackson for JSON deserialisation
-- Thread-safe — single shared HTTP client instance
-- 4 sample programs verified against live API
+### Added
+
+- Typed client with four groups: IP geolocation, reverse geocoding, verification and network engineering.
+- `ConfidenceAreaHelper.splitIntoPolygons`.
+- `BigDataCloudClient.fromEnvironment()`.
+- `asnNumeric` stored as a 64-bit value.
