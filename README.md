@@ -47,11 +47,11 @@ IpGeolocationResponse geo = client.ipGeolocation().get("54.91.86.70");
 System.out.println(geo.country.name + ", " + geo.location.city);
 ```
 
-Samples and tests use the same address as `com.bigdatacloud.Examples.IP`, so it can be changed in one place in code. The literal above is repeated so this snippet stays copy-paste runnable. The address is pending final approval.
+Samples and tests use the same address as `com.bigdatacloud.Examples.IP`, so it can be changed in one place in code. The literal above is repeated so this snippet stays copy-paste runnable.
 
 ## Authentication
 
-Set `BIGDATACLOUD_API_KEY` and call `BigDataCloudClient.fromEnvironment()`, or pass the key to `new BigDataCloudClient(apiKey)`. Every request sends it in the `x-bdc-key` header. The SDK does not put the key in the URL, in logs, or in exception text (a stored error body keeps at most the first four characters).
+Set `BIGDATACLOUD_API_KEY` and call `BigDataCloudClient.fromEnvironment()`, or pass the key to `new BigDataCloudClient(apiKey)`. Every request sends it in the `x-bdc-key` header. The SDK does not put the key in the URL, in logs, or in exception text. A stored error body replaces the key with `[redacted]`.
 
 This is a server-side client. The HTTP client does not follow redirects, so `x-bdc-key` stays on `api-bdc.net`. Do not ship the key in a browser, a mobile app, or any other client-side bundle. For keyless client-side geocoding, use the packages on the [SDK page](https://www.bigdatacloud.com/docs/sdks) and the [free APIs](https://www.bigdatacloud.com/free-api), including `bigdatacloud-reverse-geocode-client`, `@bigdatacloudapi/react-reverse-geocode-client` and `@bigdatacloudapi/vue-reverse-geocode-client`.
 
@@ -134,15 +134,15 @@ Failures throw `BigDataCloudException`. `getKind()` is stable.
 | Kind | When |
 |---|---|
 | Configuration | Missing API key, or a value rejected before the request (empty required text, latitude or longitude out of range, `batchSize` above its maximum) |
-| InvalidKey | HTTP 403 whose description is the invalid-key sentence ("access denied or your quota limit has been exceeded"), or otherwise names a key |
+| InvalidKey | HTTP 403 whose description, after lower-casing, collapsing whitespace and dropping a trailing full stop, is exactly "access denied or your quota limit has been exceeded" |
 | QuotaExceeded | HTTP 403 whose description contains both "monthly" and "reached" |
 | AccessDenied | Any other HTTP 403. The word "quota" on its own is not enough |
 | NotFound | HTTP 404 |
-| InvalidRequest | HTTP 400, 401 and 405, including an invalid IP address. The API does not send HTTP 401 |
-| Server | HTTP 5xx after retries, or a 200 body that could not be decoded |
-| Network | Connection failure or timeout |
+| InvalidRequest | Any other HTTP 4xx, including 400, 401, 405, 408 and 429. The API does not send HTTP 401 |
+| Server | Any HTTP 5xx after retries, an unexpected redirect (HTTP 3xx, message "unexpected redirect", not retried), HTTP 204, or a 2xx body that is empty, null or not JSON |
+| Network | Connection failure, timeout (including a body that arrives too slowly) or an interrupted call |
 
-A 403 whose description is "access denied or your quota limit has been exceeded" is `InvalidKey`. A 403 whose description contains both "monthly" and "reached" (the monthly cap: "the maximum allowed amount of monthly api requests has been reached") is `QuotaExceeded`. Any other 403 is `AccessDenied`.
+A 403 is `InvalidKey` only when that normalised description equals "access denied or your quota limit has been exceeded". A 403 whose description contains both "monthly" and "reached" (the monthly cap: "the maximum allowed amount of monthly api requests has been reached") is `QuotaExceeded`. Any other 403, including "Your API key does not have access to this package", is `AccessDenied`.
 
 ```java
 try {
@@ -152,7 +152,7 @@ try {
 }
 ```
 
-Only idempotent GETs are retried, and only on network errors and HTTP 500, 502, 503 and 504, with exponential back-off and jitter, at most `maxRetries` extra attempts. HTTP 400, 403, 404 and 405 are not retried.
+Only idempotent GETs are retried, and only on network errors, timeouts and any HTTP 5xx, with exponential back-off and jitter. `maxRetries` is the number of extra attempts (default 2, so three SDK attempts in total). HTTP 429 and every other 4xx are not retried. An HTTP 3xx response is a Server error and is not retried. The JDK HTTP client also retries a dropped connection once, and this library does not change that JVM behaviour. With the default of 2 extra SDK attempts, a connection dropped at the start or after the request was written is counted 6 times on the wire. A header timeout or an HTTP 5xx response uses only the SDK attempt count, which is 3 by default.
 
 ## Raw and extra fields
 
@@ -164,8 +164,6 @@ JsonNode raw = geo.getRaw();
 JsonNode extra = geo.extra("someNewField");
 JsonNode nested = geo.country.extra("someNewField");
 ```
-
-`client.request(path, params)` returns the parsed JSON for a path under `/data/` that this SDK does not wrap yet. The key is still sent only in the header.
 
 ## Versioning and changelog
 

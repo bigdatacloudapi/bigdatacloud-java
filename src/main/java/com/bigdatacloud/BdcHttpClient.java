@@ -5,6 +5,7 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import java.io.IOException;
 import java.net.URI;
 import java.net.URLEncoder;
@@ -13,15 +14,21 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.util.Map;
+import java.util.concurrent.CancellationException;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
+import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
+import java.util.function.Supplier;
 
 /**
- * GET transport for {@code /data/*}. The API key is sent only in the {@code x-bdc-key} header.
- * Redirects are not followed, so the header stays on the original host. Retries idempotent GETs
- * on network errors and HTTP 500, 502, 503 and 504.
+ * Internal HTTP transport. Not part of the supported API; it may change without notice.
+ *
+ * <p>The API key is sent only in the {@code x-bdc-key} header. Redirects are not followed, so the
+ * header stays on the original host. Idempotent GETs are retried on network errors, timeouts and
+ * any HTTP 5xx. The JDK client may also retry a dropped connection once on its own.
  */
 public final class BdcHttpClient {
     private final String apiKey;
@@ -30,13 +37,10 @@ public final class BdcHttpClient {
     private final ObjectMapper mapper;
 
     public BdcHttpClient(String apiKey, ClientOptions options) {
-        if (apiKey == null || apiKey.isBlank()) {
-            throw BigDataCloudException.configuration("BigDataCloud API key must not be empty.");
-        }
         if (options == null) {
             throw BigDataCloudException.configuration("Client options must not be null.");
         }
-        this.apiKey = apiKey;
+        this.apiKey = requireKey(apiKey);
         this.options = options;
         this.javaHttp =
                 options.httpClient() != null
@@ -45,12 +49,29 @@ public final class BdcHttpClient {
                                 .connectTimeout(options.timeout())
                                 .followRedirects(HttpClient.Redirect.NEVER)
                                 .build();
-        this.mapper =
-                new ObjectMapper().configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, true);
+        this.mapper = new ObjectMapper();
+        this.mapper.setNodeFactory(new JsonNodeFactory(true));
+        this.mapper.enable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES);
+        this.mapper.enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS);
+        this.mapper.enable(DeserializationFeature.USE_BIG_DECIMAL_FOR_FLOATS);
     }
 
-    public JsonNode request(String path, Map<String, String> params) {
-        return join(requestAsync(path, params));
+    static String requireKey(String apiKey) {
+        if (apiKey == null) {
+            throw BigDataCloudException.configuration("BigDataCloud API key must not be empty.");
+        }
+        String trimmed = apiKey.trim();
+        if (trimmed.isEmpty()) {
+            throw BigDataCloudException.configuration("BigDataCloud API key must not be empty.");
+        }
+        for (int i = 0; i < trimmed.length(); i++) {
+            char character = trimmed.charAt(i);
+            if (character < 0x21 || character > 0x7E) {
+                throw BigDataCloudException.configuration(
+                        "BigDataCloud API key contains a character that cannot be sent in a header.");
+            }
+        }
+        return trimmed;
     }
 
     public <T extends ApiModel> T get(String path, Map<String, String> params, Class<T> type) {
@@ -62,36 +83,53 @@ public final class BdcHttpClient {
         return requestAsync(path, params).thenApply(tree -> decode(tree, type, path));
     }
 
-    public CompletableFuture<JsonNode> requestAsync(String path, Map<String, String> params) {
-        validatePath(path);
-        Map<String, String> query = params == null ? Map.of() : params;
-        if (query.containsKey("key")) {
-            throw BigDataCloudException.configuration(
-                    "The API key is sent in the x-bdc-key header and cannot be passed as a parameter.");
+    CompletableFuture<JsonNode> requestAsync(String path, Map<String, String> params) {
+        try {
+            validatePath(path);
+            Map<String, String> query = params == null ? Map.of() : params;
+            for (String name : query.keySet()) {
+                if ("key".equalsIgnoreCase(name)) {
+                    throw BigDataCloudException.configuration(
+                            "The API key is sent in the x-bdc-key header and cannot be passed as a parameter.");
+                }
+            }
+            HttpRequest request;
+            try {
+                request =
+                        HttpRequest.newBuilder(buildUri(path, query))
+                                .GET()
+                                .header("Accept", "application/json")
+                                .header("User-Agent", BigDataCloudClient.USER_AGENT)
+                                .header("x-bdc-key", apiKey)
+                                .timeout(options.timeout())
+                                .build();
+            } catch (IllegalArgumentException exception) {
+                throw BigDataCloudException.configuration("The API key cannot be sent as an HTTP header.");
+            }
+            return send(request, path, 0);
+        } catch (BigDataCloudException exception) {
+            return failed(exception);
         }
-        HttpRequest request =
-                HttpRequest.newBuilder(buildUri(path, query))
-                        .GET()
-                        .header("Accept", "application/json")
-                        .header("User-Agent", BigDataCloudClient.USER_AGENT)
-                        .header("x-bdc-key", apiKey)
-                        .timeout(options.timeout())
-                        .build();
-        return send(request, path, 0);
+    }
+
+    /** Turns a validation failure into a failed future instead of throwing on the caller thread. */
+    public static <T> CompletableFuture<T> guard(Supplier<CompletableFuture<T>> action) {
+        try {
+            return action.get();
+        } catch (BigDataCloudException exception) {
+            return failed(exception);
+        }
     }
 
     private CompletableFuture<JsonNode> send(HttpRequest request, String path, int attempt) {
         return javaHttp
                 .sendAsync(request, HttpResponse.BodyHandlers.ofString())
+                .orTimeout(options.timeout().toMillis(), TimeUnit.MILLISECONDS)
                 .handle((response, error) -> new Attempt(response, error))
                 .thenCompose(
                         result -> {
                             if (result.error != null) {
                                 Throwable cause = unwrap(result.error);
-                                if (cause instanceof InterruptedException) {
-                                    Thread.currentThread().interrupt();
-                                    return failed(network(path, cause));
-                                }
                                 if (attempt < options.maxRetries()) {
                                     return sleepAsync(attempt).thenCompose(ignored -> send(request, path, attempt + 1));
                                 }
@@ -99,6 +137,9 @@ public final class BdcHttpClient {
                             }
                             int status = result.response.statusCode();
                             String body = result.response.body() == null ? "" : result.response.body();
+                            if (status >= 300 && status < 400) {
+                                return failed(redirect(path, status, body));
+                            }
                             if (retryable(status) && attempt < options.maxRetries()) {
                                 return sleepAsync(attempt).thenCompose(ignored -> send(request, path, attempt + 1));
                             }
@@ -106,7 +147,14 @@ public final class BdcHttpClient {
                                 return failed(httpError(path, status, body));
                             }
                             try {
-                                return CompletableFuture.completedFuture(mapper.readTree(body));
+                                if (body.isBlank()) {
+                                    return failed(decodeError(path, status, body, null));
+                                }
+                                JsonNode tree = mapper.readTree(body);
+                                if (undecodable(tree)) {
+                                    return failed(decodeError(path, status, body, null));
+                                }
+                                return CompletableFuture.completedFuture(tree);
                             } catch (IOException exception) {
                                 return failed(decodeError(path, status, body, exception));
                             }
@@ -115,12 +163,24 @@ public final class BdcHttpClient {
 
     private <T extends ApiModel> T decode(JsonNode tree, Class<T> type, String path) {
         try {
+            if (undecodable(tree)) {
+                throw decodeError(path, 200, tree == null ? "" : tree.toString(), null);
+            }
             T value = mapper.treeToValue(tree, type);
+            if (value == null) {
+                throw decodeError(path, 200, tree.toString(), null);
+            }
             value.setRaw(tree);
             return value;
+        } catch (BigDataCloudException exception) {
+            throw exception;
         } catch (JsonProcessingException exception) {
             throw decodeError(path, 200, tree == null ? "" : tree.toString(), exception);
         }
+    }
+
+    private static boolean undecodable(JsonNode tree) {
+        return tree == null || tree.isMissingNode() || tree.isNull();
     }
 
     private URI buildUri(String path, Map<String, String> params) {
@@ -148,6 +208,8 @@ public final class BdcHttpClient {
                 || !path.startsWith("/data/")
                 || path.length() <= "/data/".length()
                 || path.contains("..")
+                || path.contains("%2e")
+                || path.contains("%2E")
                 || path.contains("?")
                 || path.contains("#")
                 || path.contains("\\")
@@ -155,6 +217,17 @@ public final class BdcHttpClient {
                 || path.chars().anyMatch(Character::isWhitespace)) {
             throw BigDataCloudException.configuration("path must be a relative path under /data/.");
         }
+    }
+
+    private BigDataCloudException redirect(String path, int status, String body) {
+        return new BigDataCloudException(
+                BigDataCloudException.Kind.Server,
+                "unexpected redirect",
+                status,
+                redact(body),
+                null,
+                path,
+                null);
     }
 
     private BigDataCloudException httpError(String path, int status, String body) {
@@ -183,7 +256,7 @@ public final class BdcHttpClient {
                 "",
                 null,
                 path,
-                cause);
+                safeCause(cause));
     }
 
     private BigDataCloudException decodeError(String path, int status, String body, Exception cause) {
@@ -194,7 +267,7 @@ public final class BdcHttpClient {
                 redact(body),
                 null,
                 path,
-                cause);
+                safeCause(cause));
     }
 
     private String describe(String body) {
@@ -216,15 +289,25 @@ public final class BdcHttpClient {
     }
 
     private String redact(String text) {
-        if (text == null || text.isEmpty() || !text.contains(apiKey)) {
+        if (text == null || text.isEmpty() || apiKey == null || !text.contains(apiKey)) {
             return text;
         }
-        String shown = apiKey.length() <= 4 ? "…" : apiKey.substring(0, 4) + "…";
-        return text.replace(apiKey, shown);
+        return text.replace(apiKey, "[redacted]");
+    }
+
+    private Throwable safeCause(Throwable cause) {
+        if (cause == null) {
+            return null;
+        }
+        String rendered = String.valueOf(cause);
+        if (apiKey != null && rendered.contains(apiKey)) {
+            return new IOException(redact(rendered));
+        }
+        return cause;
     }
 
     private static boolean retryable(int status) {
-        return status == 500 || status == 502 || status == 503 || status == 504;
+        return status >= 500 && status <= 599;
     }
 
     private CompletableFuture<Void> sleepAsync(int attempt) {
@@ -237,7 +320,8 @@ public final class BdcHttpClient {
 
     private static Throwable unwrap(Throwable error) {
         Throwable current = error;
-        while (current instanceof CompletionException && current.getCause() != null) {
+        while ((current instanceof CompletionException || current instanceof ExecutionException)
+                && current.getCause() != null) {
             current = current.getCause();
         }
         return current;
@@ -251,8 +335,28 @@ public final class BdcHttpClient {
 
     public static <T> T join(CompletableFuture<T> future) {
         try {
-            return future.join();
-        } catch (CompletionException exception) {
+            return future.get();
+        } catch (InterruptedException exception) {
+            future.cancel(true);
+            Thread.currentThread().interrupt();
+            throw new BigDataCloudException(
+                    BigDataCloudException.Kind.Network,
+                    "The request was interrupted.",
+                    0,
+                    "",
+                    null,
+                    null,
+                    exception);
+        } catch (CancellationException exception) {
+            throw new BigDataCloudException(
+                    BigDataCloudException.Kind.Network,
+                    "The request was cancelled.",
+                    0,
+                    "",
+                    null,
+                    null,
+                    exception);
+        } catch (ExecutionException exception) {
             Throwable cause = exception.getCause() == null ? exception : exception.getCause();
             if (cause instanceof RuntimeException runtime) {
                 throw runtime;
@@ -260,8 +364,20 @@ public final class BdcHttpClient {
             if (cause instanceof Error error) {
                 throw error;
             }
-            throw exception;
+            throw new BigDataCloudException(
+                    BigDataCloudException.Kind.Network,
+                    "BigDataCloud network error: " + cause.getClass().getSimpleName(),
+                    0,
+                    "",
+                    null,
+                    null,
+                    cause);
         }
+    }
+
+    @Override
+    public String toString() {
+        return "BdcHttpClient";
     }
 
     private static final class Attempt {

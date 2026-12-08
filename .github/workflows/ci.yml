@@ -30,6 +30,12 @@ jobs:
         run: mvn -B verify
       - name: Endpoint coverage
         run: python3 scripts/sdk_coverage_check.py --manifest endpoints.json --src src --docs README.md --docs samples --docs src/test --docs CHANGELOG.md
+      - name: Compile samples
+        run: |
+          mvn -B -DincludeScope=compile dependency:build-classpath -Dmdep.outputFile=target/cp.txt
+          mkdir -p target/samples
+          jar=$(ls target/bigdatacloud-*.jar | grep -v sources | grep -v javadoc)
+          javac --release 17 -cp "$jar:$(cat target/cp.txt)" -d target/samples samples/*.java
 
   live:
     name: Live API

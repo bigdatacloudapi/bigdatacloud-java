@@ -4,12 +4,9 @@ import com.bigdatacloud.api.IpGeolocationApi;
 import com.bigdatacloud.api.NetworkEngineeringApi;
 import com.bigdatacloud.api.ReverseGeocodingApi;
 import com.bigdatacloud.api.VerificationApi;
-import com.fasterxml.jackson.databind.JsonNode;
 import java.io.IOException;
 import java.io.InputStream;
-import java.util.Map;
 import java.util.Properties;
-import java.util.concurrent.CompletableFuture;
 
 /**
  * Official Java client for the BigDataCloud REST APIs.
@@ -61,7 +58,10 @@ public class BigDataCloudClient {
 
     public static BigDataCloudClient fromEnvironment(ClientOptions options) {
         String key = System.getenv("BIGDATACLOUD_API_KEY");
-        if (key == null || key.isBlank()) {
+        if (key != null) {
+            key = key.trim();
+        }
+        if (key == null || key.isEmpty()) {
             throw BigDataCloudException.configuration(
                     "BIGDATACLOUD_API_KEY environment variable is not set.");
         }
@@ -88,16 +88,9 @@ public class BigDataCloudClient {
         return networkEngineering;
     }
 
-    /**
-     * Low-level GET for a path under {@code /data/} that this SDK does not model yet. Returns the
-     * parsed JSON. The API key is still sent only in the header.
-     */
-    public JsonNode request(String path, Map<String, String> params) {
-        return http.request(path, params);
-    }
-
-    public CompletableFuture<JsonNode> requestAsync(String path, Map<String, String> params) {
-        return http.requestAsync(path, params);
+    @Override
+    public String toString() {
+        return "BigDataCloudClient";
     }
 
     private static String loadVersion() {

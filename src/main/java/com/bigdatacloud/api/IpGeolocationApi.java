@@ -99,11 +99,13 @@ public class IpGeolocationApi {
     }
 
     public CompletableFuture<CountryInfo> getCountryInfoAsync(String code, String localityLanguage) {
+        return BdcHttpClient.guard(() -> {
         Checks.requireText(code, "code");
         return http.getAsync(
                 "/data/country-info",
                 Checks.query("code", code, "localityLanguage", localityLanguage),
                 CountryInfo.class);
+        });
     }
 
     public HazardReport getHazardReport() {
@@ -139,11 +141,13 @@ public class IpGeolocationApi {
     }
 
     public CompletableFuture<AsnInfoResponse> getAsnInfoAsync(String asn, String localityLanguage) {
+        return BdcHttpClient.guard(() -> {
         Checks.requireText(asn, "asn");
         return http.getAsync(
                 "/data/asn-info",
                 Checks.query("asn", asn, "localityLanguage", localityLanguage),
                 AsnInfoResponse.class);
+        });
     }
 
     public NetworkByIpResponse getNetworkByIp(String ip) {
@@ -170,11 +174,13 @@ public class IpGeolocationApi {
     }
 
     public CompletableFuture<TimezoneResponse> getTimezoneByIanaIdAsync(String timeZoneId, Long utcReference) {
+        return BdcHttpClient.guard(() -> {
         Checks.requireText(timeZoneId, "timeZoneId");
         return http.getAsync(
                 "/data/timezone-info",
                 Checks.query("timeZoneId", timeZoneId, "utcReference", utcReference),
                 TimezoneResponse.class);
+        });
     }
 
     public TimezoneResponse getTimezoneByIp() {
@@ -201,10 +207,12 @@ public class IpGeolocationApi {
     }
 
     public CompletableFuture<UserAgentResponse> parseUserAgentAsync(String userAgentRaw) {
+        return BdcHttpClient.guard(() -> {
         Checks.requireText(userAgentRaw, "userAgentRaw");
         return http.getAsync(
                 "/data/user-agent-info",
                 Checks.query("userAgentRaw", userAgentRaw),
                 UserAgentResponse.class);
+        });
     }
 }

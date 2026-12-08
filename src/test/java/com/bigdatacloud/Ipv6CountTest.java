@@ -8,6 +8,7 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** IPv6 address counts are 128-bit and must survive as exact integers. */
 class Ipv6CountTest extends MockSupport {
@@ -27,8 +28,8 @@ class Ipv6CountTest extends MockSupport {
     @Test
     void confidenceAreaKeepsTheExactAddressCount() throws Exception {
         enqueue("ipv6-with-confidence");
-        var geo = client.ipGeolocation().getWithConfidenceArea("2001:db8:4860::8888", null);
-        assertEquals("2001:db8:4860::8888", geo.ip);
+        var geo = client.ipGeolocation().getWithConfidenceArea("2001:db8::1", null);
+        assertEquals("2001:db8::1", geo.ip);
         assertNotNull(geo.network);
         assertEquals(CONFIDENCE_TOTAL, geo.network.totalAddresses);
         assertEquals("4835703278458516698824704", geo.network.totalAddresses.toString());
@@ -47,5 +48,7 @@ class Ipv6CountTest extends MockSupport {
         assertEquals("39614081257132168796771975168", range.totalAnnounced.toString());
         assertEquals("39614081257132168796771975168", range.size.toString());
         assertEquals("39614081257132168796771975168", network.totalAddresses.toString());
+        String path = server.takeRequest().getPath();
+        assertTrue(path.contains("cidr=2001%3Adb8%3A%3A%2F32"), path);
     }
 }

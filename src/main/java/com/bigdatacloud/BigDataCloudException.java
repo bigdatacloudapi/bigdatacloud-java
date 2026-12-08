@@ -11,11 +11,12 @@ public class BigDataCloudException extends RuntimeException {
      * Stable error kind. Names match the shared SDK standard.
      *
      * <p>On HTTP 403, a description that contains both {@code monthly} and {@code reached} is
-     * {@link #QuotaExceeded}. The generic invalid-key sentence ("access denied or your quota limit
-     * has been exceeded"), and any other description that names a key or says unauthorised or
-     * access denied, is {@link #InvalidKey}. Any other 403 is {@link #AccessDenied}. The word
-     * quota on its own is not enough. HTTP 401 is {@link #InvalidRequest}; the API does not send
-     * that status.
+     * {@link #QuotaExceeded}. {@link #InvalidKey} is only the generic sentence "access denied or
+     * your quota limit has been exceeded", compared after lower-casing, collapsing whitespace and
+     * dropping one trailing full stop. Every other 403 is {@link #AccessDenied}. The word quota on
+     * its own is not enough. HTTP 401 is {@link #InvalidRequest}; the API does not send that
+     * status. Any other 4xx, including 408 and 429, is also {@link #InvalidRequest}. An unexpected
+     * redirect (HTTP 3xx) is {@link #Server}.
      */
     public enum Kind {
         Configuration,
@@ -110,23 +111,32 @@ public class BigDataCloudException extends RuntimeException {
         if (status == 404) {
             return Kind.NotFound;
         }
-        if (status == 400 || status == 405 || (status >= 400 && status < 500)) {
+        if (status >= 400 && status < 500) {
             return Kind.InvalidRequest;
-        }
-        if (status >= 500 || status == 0) {
-            return Kind.Server;
         }
         return Kind.Server;
     }
 
     static Kind classify403(String description) {
-        String text = description == null ? "" : description.toLowerCase(java.util.Locale.ROOT);
+        String text = normalise(description);
         if (text.contains("monthly") && text.contains("reached")) {
             return Kind.QuotaExceeded;
         }
-        if (text.contains("key") || text.contains("unauthori") || text.contains("access denied")) {
+        if (text.equals("access denied or your quota limit has been exceeded")) {
             return Kind.InvalidKey;
         }
         return Kind.AccessDenied;
+    }
+
+    /** Lower-case, collapse whitespace, and drop one trailing full stop. */
+    private static String normalise(String description) {
+        if (description == null) {
+            return "";
+        }
+        String text = description.toLowerCase(java.util.Locale.ROOT).trim().replaceAll("\\s+", " ");
+        if (text.endsWith(".")) {
+            text = text.substring(0, text.length() - 1).trim();
+        }
+        return text;
     }
 }

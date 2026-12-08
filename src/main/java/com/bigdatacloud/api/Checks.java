@@ -1,6 +1,7 @@
 package com.bigdatacloud.api;
 
 import com.bigdatacloud.BigDataCloudException;
+import java.math.BigDecimal;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
@@ -38,6 +39,18 @@ final class Checks {
         }
     }
 
+    static void min(String name, Integer value, int minimum) {
+        if (value != null && value < minimum) {
+            throw BigDataCloudException.configuration(name + " must be at least " + minimum + ".");
+        }
+    }
+
+    static void min(String name, int value, int minimum) {
+        if (value < minimum) {
+            throw BigDataCloudException.configuration(name + " must be at least " + minimum + ".");
+        }
+    }
+
     /** Omits null values. A set {@code false} or {@code 0} is sent. */
     static Map<String, String> query(Object... pairs) {
         if (pairs.length % 2 != 0) {
@@ -50,12 +63,29 @@ final class Checks {
             if (value == null) {
                 continue;
             }
-            String text = String.valueOf(value);
+            String text = plain(value);
             if (text.isEmpty()) {
                 continue;
             }
             params.put(name, text);
         }
         return params;
+    }
+
+    /** Doubles are sent in plain decimal, never scientific notation. */
+    private static String plain(Object value) {
+        if (value instanceof Double number) {
+            if (number.isNaN() || number.isInfinite()) {
+                throw BigDataCloudException.configuration("A coordinate must be a finite number.");
+            }
+            return BigDecimal.valueOf(number).toPlainString();
+        }
+        if (value instanceof Float number) {
+            if (number.isNaN() || number.isInfinite()) {
+                throw BigDataCloudException.configuration("A coordinate must be a finite number.");
+            }
+            return BigDecimal.valueOf(number.doubleValue()).toPlainString();
+        }
+        return String.valueOf(value);
     }
 }

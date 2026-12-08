@@ -35,12 +35,15 @@ public class NetworkEngineeringApi {
 
     public CompletableFuture<AsnInfoFullResponse> getAsnInfoFullAsync(
             String asn, String localityLanguage, Integer peersCap) {
+        return BdcHttpClient.guard(() -> {
         Checks.requireText(asn, "asn");
         Checks.max("peersCap", peersCap, 50);
+        Checks.min("peersCap", peersCap, 0);
         return http.getAsync(
                 "/data/asn-info-full",
                 Checks.query("asn", asn, "localityLanguage", localityLanguage, "peersCap", peersCap),
                 AsnInfoFullResponse.class);
+        });
     }
 
     /** Upstream providers, default page size 10 starting at offset 0. */
@@ -59,8 +62,11 @@ public class NetworkEngineeringApi {
 
     public CompletableFuture<AsnInfoFullResponse> getReceivingFromAsync(
             String asn, int batchSize, int offset, String localityLanguage) {
+        return BdcHttpClient.guard(() -> {
         Checks.requireText(asn, "asn");
         Checks.max("batchSize", batchSize, 50);
+        Checks.min("batchSize", batchSize, 0);
+        Checks.min("offset", offset, 0);
         return http.getAsync(
                 "/data/asn-info-receiving-from",
                 Checks.query(
@@ -73,6 +79,7 @@ public class NetworkEngineeringApi {
                         "localityLanguage",
                         localityLanguage),
                 AsnInfoFullResponse.class);
+        });
     }
 
     /** Downstream peers, default page size 10 starting at offset 0. */
@@ -90,8 +97,11 @@ public class NetworkEngineeringApi {
 
     public CompletableFuture<AsnInfoFullResponse> getTransitToAsync(
             String asn, int batchSize, int offset, String localityLanguage) {
+        return BdcHttpClient.guard(() -> {
         Checks.requireText(asn, "asn");
         Checks.max("batchSize", batchSize, 50);
+        Checks.min("batchSize", batchSize, 0);
+        Checks.min("offset", offset, 0);
         return http.getAsync(
                 "/data/asn-info-transit-to",
                 Checks.query(
@@ -104,6 +114,7 @@ public class NetworkEngineeringApi {
                         "localityLanguage",
                         localityLanguage),
                 AsnInfoFullResponse.class);
+        });
     }
 
     public AsnRankListResponse getAsnRankList() {
@@ -121,7 +132,10 @@ public class NetworkEngineeringApi {
 
     public CompletableFuture<AsnRankListResponse> getAsnRankListAsync(
             Integer batchSize, Integer offset, String sort, String order, String localityLanguage) {
+        return BdcHttpClient.guard(() -> {
         Checks.max("batchSize", batchSize, 1000);
+        Checks.min("batchSize", batchSize, 0);
+        Checks.min("offset", offset, 0);
         return http.getAsync(
                 "/data/asn-rank-list",
                 Checks.query(
@@ -136,6 +150,7 @@ public class NetworkEngineeringApi {
                         "localityLanguage",
                         localityLanguage),
                 AsnRankListResponse.class);
+        });
     }
 
     /** Every prefix, with no filters. The server applies its own defaults. */
@@ -180,8 +195,11 @@ public class NetworkEngineeringApi {
     }
 
     public CompletableFuture<PrefixesListResponse> getBgpPrefixesAsync(BgpPrefixesOptions options) {
+        return BdcHttpClient.guard(() -> {
         BgpPrefixesOptions request = options == null ? BgpPrefixesOptions.builder().build() : options;
         Checks.max("batchSize", request.batchSize(), 1000);
+        Checks.min("batchSize", request.batchSize(), 0);
+        Checks.min("offset", request.offset(), 0);
         return http.getAsync(
                 "/data/prefixes-list",
                 Checks.query(
@@ -202,6 +220,7 @@ public class NetworkEngineeringApi {
                         "isv4",
                         request.isv4()),
                 PrefixesListResponse.class);
+        });
     }
 
     public CompletableFuture<PrefixesListResponse> getBgpPrefixesAsync(
@@ -258,8 +277,12 @@ public class NetworkEngineeringApi {
             String localityLanguage,
             Integer subnetsBatchSize,
             Integer subnetsOffset) {
+        return BdcHttpClient.guard(() -> {
         Checks.requireText(cidr, "cidr");
+        Checks.min("depthLimit", depthLimit, 1);
         Checks.max("subnetsBatchSize", subnetsBatchSize, 20);
+        Checks.min("subnetsBatchSize", subnetsBatchSize, 0);
+        Checks.min("subnetsOffset", subnetsOffset, 0);
         return http.getAsync(
                 "/data/network-by-cidr",
                 Checks.query(
@@ -274,6 +297,7 @@ public class NetworkEngineeringApi {
                         "subnetsOffset",
                         subnetsOffset),
                 NetworkByCidrResponse.class);
+        });
     }
 
     public TorExitNodesResponse getTorExitNodes() {
@@ -291,7 +315,10 @@ public class NetworkEngineeringApi {
 
     public CompletableFuture<TorExitNodesResponse> getTorExitNodesAsync(
             Integer batchSize, Integer offset, String sort, String order, String localityLanguage) {
+        return BdcHttpClient.guard(() -> {
         Checks.max("batchSize", batchSize, 1000);
+        Checks.min("batchSize", batchSize, 0);
+        Checks.min("offset", offset, 0);
         return http.getAsync(
                 "/data/tor-exit-nodes-list",
                 Checks.query(
@@ -306,5 +333,6 @@ public class NetworkEngineeringApi {
                         "localityLanguage",
                         localityLanguage),
                 TorExitNodesResponse.class);
+        });
     }
 }

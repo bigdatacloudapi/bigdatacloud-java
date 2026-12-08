@@ -27,12 +27,14 @@ public class VerificationApi {
 
     public CompletableFuture<PhoneValidationResponse> validatePhoneAsync(
             String number, String countryCode, String localityLanguage) {
+        return BdcHttpClient.guard(() -> {
         Checks.requireText(number, "number");
         Checks.requireText(countryCode, "countryCode");
         return http.getAsync(
                 "/data/phone-number-validate",
                 Checks.query("number", number, "countryCode", countryCode, "localityLanguage", localityLanguage),
                 PhoneValidationResponse.class);
+        });
     }
 
     /**
@@ -53,12 +55,14 @@ public class VerificationApi {
 
     public CompletableFuture<PhoneValidationResponse> validatePhoneByIpAsync(
             String number, String ip, String localityLanguage) {
+        return BdcHttpClient.guard(() -> {
         Checks.requireText(number, "number");
         String address = ip == null || ip.isBlank() ? null : ip;
         return http.getAsync(
                 "/data/phone-number-validate-by-ip",
                 Checks.query("number", number, "ip", address, "localityLanguage", localityLanguage),
                 PhoneValidationResponse.class);
+        });
     }
 
     public EmailVerificationResponse verifyEmail(String emailAddress) {
@@ -66,10 +70,12 @@ public class VerificationApi {
     }
 
     public CompletableFuture<EmailVerificationResponse> verifyEmailAsync(String emailAddress) {
+        return BdcHttpClient.guard(() -> {
         Checks.requireText(emailAddress, "emailAddress");
         return http.getAsync(
                 "/data/email-verify",
                 Checks.query("emailAddress", emailAddress),
                 EmailVerificationResponse.class);
+        });
     }
 }

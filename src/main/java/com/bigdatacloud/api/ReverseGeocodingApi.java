@@ -24,6 +24,7 @@ public class ReverseGeocodingApi {
 
     public CompletableFuture<ReverseGeocodeResponse> reverseGeocodeAsync(
             double latitude, double longitude, String localityLanguage) {
+        return BdcHttpClient.guard(() -> {
         Checks.latitude(latitude);
         Checks.longitude(longitude);
         return http.getAsync(
@@ -31,6 +32,7 @@ public class ReverseGeocodingApi {
                 Checks.query(
                         "latitude", latitude, "longitude", longitude, "localityLanguage", localityLanguage),
                 ReverseGeocodeResponse.class);
+        });
     }
 
     public ReverseGeocodeWithTimezoneResponse reverseGeocodeWithTimezone(double latitude, double longitude) {
@@ -44,6 +46,7 @@ public class ReverseGeocodingApi {
 
     public CompletableFuture<ReverseGeocodeWithTimezoneResponse> reverseGeocodeWithTimezoneAsync(
             double latitude, double longitude, String localityLanguage) {
+        return BdcHttpClient.guard(() -> {
         Checks.latitude(latitude);
         Checks.longitude(longitude);
         return http.getAsync(
@@ -51,6 +54,7 @@ public class ReverseGeocodingApi {
                 Checks.query(
                         "latitude", latitude, "longitude", longitude, "localityLanguage", localityLanguage),
                 ReverseGeocodeWithTimezoneResponse.class);
+        });
     }
 
     public TimezoneResponse getTimezoneByLocation(double latitude, double longitude) {
@@ -63,11 +67,13 @@ public class ReverseGeocodingApi {
 
     public CompletableFuture<TimezoneResponse> getTimezoneByLocationAsync(
             double latitude, double longitude, Long utcReference) {
+        return BdcHttpClient.guard(() -> {
         Checks.latitude(latitude);
         Checks.longitude(longitude);
         return http.getAsync(
                 "/data/timezone-by-location",
                 Checks.query("latitude", latitude, "longitude", longitude, "utcReference", utcReference),
                 TimezoneResponse.class);
+        });
     }
 }

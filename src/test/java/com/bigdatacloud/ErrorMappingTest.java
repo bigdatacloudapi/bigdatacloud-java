@@ -10,6 +10,7 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -76,6 +77,8 @@ class ErrorMappingTest extends MockSupport {
         BigDataCloudException error =
                 assertThrows(
                         BigDataCloudException.class, () -> client.ipGeolocation().getUserRisk(Examples.IP));
+        assertEquals(BigDataCloudException.Kind.Server, error.getKind());
+        assertEquals("unexpected redirect", error.getMessage());
         assertEquals(302, error.getStatusCode());
         assertEquals(1, server.getRequestCount());
     }
@@ -166,14 +169,47 @@ class ErrorMappingTest extends MockSupport {
                                 .maxRetries(0)
                                 .timeout(Duration.ofSeconds(5))
                                 .build());
-        enqueueStatus(403, "{\"status\":403,\"description\":\"invalid key " + secret + "\"}");
+        enqueueStatus(
+                403,
+                "{\"description\":\"Access denied or your quota limit has been exceeded.\",\"echo\":\""
+                        + secret
+                        + "\"}");
         BigDataCloudException error =
                 assertThrows(BigDataCloudException.class, () -> keyed.ipGeolocation().get(Examples.IP));
         assertEquals(BigDataCloudException.Kind.InvalidKey, error.getKind());
-        assertFalse(error.getMessage().contains("SECRETVALUE"));
-        assertFalse(error.getResponseBody().contains("SECRETVALUE"));
-        assertFalse(error.getApiDescription().contains("SECRETVALUE"));
-        assertTrue(error.getMessage().contains("abcd"));
+        assertFalse(error.getMessage().contains(secret));
+        assertFalse(error.getResponseBody().contains(secret));
+        assertFalse(error.getResponseBody().contains("abcd"));
+        assertTrue(error.getResponseBody().contains("[redacted]"));
+        assertFalse(error.toString().contains(secret));
+    }
+
+    @Test
+    void packageAndIpRestrictionsAreAccessDenied() {
+        assertEquals(
+                BigDataCloudException.Kind.AccessDenied,
+                expect(403, "Your API key does not have access to this package").getKind());
+        assertEquals(
+                BigDataCloudException.Kind.AccessDenied,
+                expect(403, "Unauthorised IP for this key").getKind());
+        assertEquals(
+                BigDataCloudException.Kind.InvalidKey,
+                expect(403, "  Access   Denied or your quota limit has been exceeded. ").getKind());
+    }
+
+    @Test
+    void tooManyRequestsIsInvalidRequestAndIsNotRetried() {
+        BigDataCloudException error = expect(429, "slow down");
+        assertEquals(BigDataCloudException.Kind.InvalidRequest, error.getKind());
+        assertEquals(1, server.getRequestCount());
+    }
+
+    @Test
+    void any5xxIsRetried() throws Exception {
+        enqueueStatus(599, "{\"status\":599,\"description\":\"try again\"}");
+        enqueue("user-risk");
+        assertNotNull(client.ipGeolocation().getUserRisk(Examples.IP));
+        assertEquals(2, server.getRequestCount());
     }
 
     private BigDataCloudException expect(int status, String description) {
