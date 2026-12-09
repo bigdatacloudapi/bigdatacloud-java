@@ -39,7 +39,7 @@ First release prepared for Maven Central. The package has not been published.
 - The location field that the API calls `localityName` is now `localityName` (it was previously exposed as `locality`).
 - User-Agent version is read from the Maven project version (`2.0.0`).
 - Supported runtime is Java 17 or newer (17, 21 and 25 in CI). Java 11 no longer receives free public security updates from most distributors.
-- Example calls use the shared example IP `54.91.86.70` (`Examples.IP`).
+- Example calls use the shared example IP `54.91.86.70` (`Examples.IP`). Phone examples use the ACMA fictional mobile `+61491570006` with country code `au` (`Examples.PHONE`, `Examples.COUNTRY_CODE`).
 
 ### Breaking
 

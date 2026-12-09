@@ -119,7 +119,7 @@ var hazard = client.ipGeolocation().getHazardReport(Examples.IP);
 System.out.println(hazard.isKnownAsTorServer + " " + hazard.isAnycast);
 ```
 
-Reverse geocoding uses Adelaide coordinates in the samples (`Examples.LATITUDE`, `Examples.LONGITUDE`):
+Phone examples use the ACMA fictional mobile `+61491570006` with country code `au` (`Examples.PHONE`, `Examples.COUNTRY_CODE`). Reverse geocoding uses Adelaide coordinates (`Examples.LATITUDE`, `Examples.LONGITUDE`):
 
 ```java
 import com.bigdatacloud.Examples;

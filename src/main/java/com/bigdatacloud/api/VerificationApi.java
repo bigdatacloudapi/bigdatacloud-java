@@ -14,7 +14,7 @@ public class VerificationApi {
     }
 
     /**
-     * Validates a phone number. {@code countryCode} is required (for example {@code us}). When you
+     * Validates a phone number. {@code countryCode} is required (for example {@code au}). When you
      * know the end user's IP and not their country, use {@link #validatePhoneByIp}.
      */
     public PhoneValidationResponse validatePhone(String number, String countryCode) {

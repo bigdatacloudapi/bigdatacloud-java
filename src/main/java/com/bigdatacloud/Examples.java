@@ -16,8 +16,11 @@ public final class Examples {
     public static final String CIDR = "8.0.0.0/8";
     public static final String TIME_ZONE = "Australia/Sydney";
     public static final String EMAIL = "support@bigdatacloud.com";
-    public static final String PHONE = "201+867-5309";
-    public static final String COUNTRY_CODE = "us";
+    /** ACMA fictional mobile, always in international form. It does not reach a real person. */
+    public static final String PHONE = "+61491570006";
+
+    /** Country code for {@link #PHONE}. */
+    public static final String COUNTRY_CODE = "au";
 
     private Examples() {}
 }
