@@ -1,11 +1,9 @@
 package com.bigdatacloud.models;
 
-import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
-
-@JsonIgnoreProperties(ignoreUnknown = true)
-public class Currency {
-    public int numericCode;
+/** ISO 4217 currency attached to a country. */
+public class Currency extends ApiModel {
+    public Long numericCode;
     public String code;
     public String name;
-    public String isoName;
+    public Long minorUnits;
 }

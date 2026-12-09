@@ -1,20 +1,20 @@
 package com.bigdatacloud.models;
 
-import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
-import com.fasterxml.jackson.annotation.JsonProperty;
-
-@JsonIgnoreProperties(ignoreUnknown = true)
-public class Location {
+/** Location block on IP geolocation responses. */
+public class Location extends ApiModel {
+    public String principalSubdivision;
+    public String isoPrincipalSubdivision;
+    public String isoPrincipalSubdivisionCode;
     public String continent;
     public String continentCode;
-    public boolean isEuropeanUnion;
     public String city;
-    @JsonProperty("localityName")
-    public String locality;
+    public String localityName;
     public String postcode;
+    public Double latitude;
+    public Double longitude;
     public String plusCode;
-    public String principalSubdivision;
-    public String principalSubdivisionCode;
-    public String countryName;
-    public String countryCode;
+    public Fips fips;
+    public String csdCode;
+    public TimezoneResponse timeZone;
+    public LocalityInfo localityInfo;
 }

@@ -1,13 +1,14 @@
 package com.bigdatacloud.models;
 
-import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
-
-@JsonIgnoreProperties(ignoreUnknown = true)
-public class AdministrativeArea {
+/** One administrative or informative locality level. */
+public class AdministrativeArea extends ApiModel {
     public String name;
     public String description;
     public String isoName;
+    public Long order;
+    public Long adminLevel;
     public String isoCode;
-    public int adminLevel;
-    public int order;
+    public String wikidataId;
+    public Long geonameId;
+    public String chinaAdminCode;
 }

@@ -1,13 +1,14 @@
 package com.bigdatacloud.models;
 
-import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
-
-@JsonIgnoreProperties(ignoreUnknown = true)
-public class TimezoneResponse {
+/** IANA time zone details. Shared by the time zone endpoints and nested timeZone objects. */
+public class TimezoneResponse extends ApiModel {
     public String ianaTimeId;
     public String displayName;
+    public String effectiveTimeZoneFull;
+    public String effectiveTimeZoneShort;
+    public Long utcOffsetSeconds;
     public String utcOffset;
-    public int utcOffsetSeconds;
-    public boolean isDaylightSavingTime;
+    public Boolean isDaylightSavingTime;
     public String localTime;
+    public String utcTime;
 }

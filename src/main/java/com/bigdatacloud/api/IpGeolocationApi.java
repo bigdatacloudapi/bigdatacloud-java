@@ -1,131 +1,218 @@
 package com.bigdatacloud.api;
 
-import com.bigdatacloud.HttpClient;
-import com.bigdatacloud.models.*;
+import com.bigdatacloud.BdcHttpClient;
+import com.bigdatacloud.models.AsnInfoResponse;
+import com.bigdatacloud.models.CountryByIpResponse;
+import com.bigdatacloud.models.CountryInfo;
+import com.bigdatacloud.models.HazardReport;
+import com.bigdatacloud.models.IpGeolocationFullResponse;
+import com.bigdatacloud.models.IpGeolocationResponse;
+import com.bigdatacloud.models.IpGeolocationWithConfidenceAreaResponse;
+import com.bigdatacloud.models.NetworkByIpResponse;
+import com.bigdatacloud.models.TimezoneResponse;
+import com.bigdatacloud.models.UserAgentResponse;
+import com.bigdatacloud.models.UserRisk;
+import java.util.concurrent.CompletableFuture;
 
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-
-/** IP Geolocation package — 13 endpoints. */
+/** IP geolocation package. Twelve endpoints. Optional parameters are omitted unless you set them. */
 public class IpGeolocationApi {
-    private final HttpClient http;
-    private final String apiKey;
+    private final BdcHttpClient http;
 
-    public IpGeolocationApi(HttpClient http, String apiKey) {
+    public IpGeolocationApi(BdcHttpClient http) {
         this.http = http;
-        this.apiKey = apiKey;
     }
 
-    /** Returns geolocation data for an IP. Pass null to use the caller's IP. */
+    /** Geolocation for the caller address. */
+    public IpGeolocationResponse get() {
+        return get(null, null);
+    }
+
+    /** Geolocation for {@code ip}. Pass null to use the caller address. */
+    public IpGeolocationResponse get(String ip) {
+        return get(ip, null);
+    }
+
     public IpGeolocationResponse get(String ip, String localityLanguage) {
-        return http.get("ip-geolocation", params(ip, localityLanguage), IpGeolocationResponse.class);
+        return BdcHttpClient.join(getAsync(ip, localityLanguage));
     }
 
-    /** Returns geolocation including confidence area polygon(s). */
-    public IpGeolocationWithConfidenceAreaResponse getWithConfidenceArea(String ip, String localityLanguage) {
-        return http.get("ip-geolocation-with-confidence", params(ip, localityLanguage), IpGeolocationWithConfidenceAreaResponse.class);
+    public CompletableFuture<IpGeolocationResponse> getAsync(String ip, String localityLanguage) {
+        return http.getAsync(
+                "/data/ip-geolocation",
+                Checks.query("ip", ip, "localityLanguage", localityLanguage),
+                IpGeolocationResponse.class);
     }
 
-    /** Returns full geolocation including confidence area and hazard report. */
+    public IpGeolocationWithConfidenceAreaResponse getWithConfidenceArea(String ip) {
+        return getWithConfidenceArea(ip, null);
+    }
+
+    public IpGeolocationWithConfidenceAreaResponse getWithConfidenceArea(
+            String ip, String localityLanguage) {
+        return BdcHttpClient.join(getWithConfidenceAreaAsync(ip, localityLanguage));
+    }
+
+    public CompletableFuture<IpGeolocationWithConfidenceAreaResponse> getWithConfidenceAreaAsync(
+            String ip, String localityLanguage) {
+        return http.getAsync(
+                "/data/ip-geolocation-with-confidence",
+                Checks.query("ip", ip, "localityLanguage", localityLanguage),
+                IpGeolocationWithConfidenceAreaResponse.class);
+    }
+
+    public IpGeolocationFullResponse getFull(String ip) {
+        return getFull(ip, null);
+    }
+
     public IpGeolocationFullResponse getFull(String ip, String localityLanguage) {
-        return http.get("ip-geolocation-full", params(ip, localityLanguage), IpGeolocationFullResponse.class);
+        return BdcHttpClient.join(getFullAsync(ip, localityLanguage));
     }
 
-    /** Returns country information for an IP address. */
-    public CountryInfo getCountryByIp(String ip, String localityLanguage) {
-        Map<String, String> p = params(ip, localityLanguage);
-        // Response wraps country under a "country" key — use a wrapper
-        CountryByIpWrapper w = http.get("country-by-ip", p, CountryByIpWrapper.class);
-        return w.country;
+    public CompletableFuture<IpGeolocationFullResponse> getFullAsync(String ip, String localityLanguage) {
+        return http.getAsync(
+                "/data/ip-geolocation-full",
+                Checks.query("ip", ip, "localityLanguage", localityLanguage),
+                IpGeolocationFullResponse.class);
     }
 
-    /** Returns detailed information about a country by ISO code. */
-    public CountryInfo getCountryInfo(String countryCode, String localityLanguage) {
-        Map<String, String> p = auth(new HashMap<>());
-        p.put("code", countryCode);
-        p.put("localityLanguage", lang(localityLanguage));
-        return http.get("country-info", p, CountryInfo.class);
+    public CountryByIpResponse getCountryByIp(String ip) {
+        return getCountryByIp(ip, null);
     }
 
-    /** Returns a list of all countries with full details. */
-    public List<CountryInfo> getAllCountries(String localityLanguage) {
-        Map<String, String> p = auth(new HashMap<>());
-        p.put("localityLanguage", lang(localityLanguage));
-        return http.get("countries", p, CountriesResponse.class);
+    public CountryByIpResponse getCountryByIp(String ip, String localityLanguage) {
+        return BdcHttpClient.join(getCountryByIpAsync(ip, localityLanguage));
     }
 
-    /** Returns a detailed hazard and threat report for an IP address. */
+    public CompletableFuture<CountryByIpResponse> getCountryByIpAsync(String ip, String localityLanguage) {
+        return http.getAsync(
+                "/data/country-by-ip",
+                Checks.query("ip", ip, "localityLanguage", localityLanguage),
+                CountryByIpResponse.class);
+    }
+
+    public CountryInfo getCountryInfo(String code) {
+        return getCountryInfo(code, null);
+    }
+
+    public CountryInfo getCountryInfo(String code, String localityLanguage) {
+        return BdcHttpClient.join(getCountryInfoAsync(code, localityLanguage));
+    }
+
+    public CompletableFuture<CountryInfo> getCountryInfoAsync(String code, String localityLanguage) {
+        return BdcHttpClient.guard(() -> {
+        Checks.requireText(code, "code");
+        return http.getAsync(
+                "/data/country-info",
+                Checks.query("code", code, "localityLanguage", localityLanguage),
+                CountryInfo.class);
+        });
+    }
+
+    public HazardReport getHazardReport() {
+        return getHazardReport(null);
+    }
+
     public HazardReport getHazardReport(String ip) {
-        Map<String, String> p = auth(new HashMap<>());
-        if (ip != null) p.put("ip", ip);
-        return http.get("hazard-report", p, HazardReport.class);
+        return BdcHttpClient.join(getHazardReportAsync(ip));
     }
 
-    /** Returns a risk assessment suitable for e-commerce and sign-up flows. */
+    public CompletableFuture<HazardReport> getHazardReportAsync(String ip) {
+        return http.getAsync("/data/hazard-report", Checks.query("ip", ip), HazardReport.class);
+    }
+
+    public UserRisk getUserRisk() {
+        return getUserRisk(null);
+    }
+
     public UserRisk getUserRisk(String ip) {
-        Map<String, String> p = auth(new HashMap<>());
-        if (ip != null) p.put("ip", ip);
-        return http.get("user-risk", p, UserRisk.class);
+        return BdcHttpClient.join(getUserRiskAsync(ip));
     }
 
-    /** Returns short ASN information (no peers/transit lists). */
+    public CompletableFuture<UserRisk> getUserRiskAsync(String ip) {
+        return http.getAsync("/data/user-risk", Checks.query("ip", ip), UserRisk.class);
+    }
+
+    public AsnInfoResponse getAsnInfo(String asn) {
+        return getAsnInfo(asn, null);
+    }
+
     public AsnInfoResponse getAsnInfo(String asn, String localityLanguage) {
-        Map<String, String> p = auth(new HashMap<>());
-        p.put("asn", asn);
-        p.put("localityLanguage", lang(localityLanguage));
-        return http.get("asn-info", p, AsnInfoResponse.class);
+        return BdcHttpClient.join(getAsnInfoAsync(asn, localityLanguage));
     }
 
-    /** Returns detailed network information for an IP address. */
+    public CompletableFuture<AsnInfoResponse> getAsnInfoAsync(String asn, String localityLanguage) {
+        return BdcHttpClient.guard(() -> {
+        Checks.requireText(asn, "asn");
+        return http.getAsync(
+                "/data/asn-info",
+                Checks.query("asn", asn, "localityLanguage", localityLanguage),
+                AsnInfoResponse.class);
+        });
+    }
+
+    public NetworkByIpResponse getNetworkByIp(String ip) {
+        return getNetworkByIp(ip, null);
+    }
+
     public NetworkByIpResponse getNetworkByIp(String ip, String localityLanguage) {
-        Map<String, String> p = auth(new HashMap<>());
-        p.put("ip", ip);
-        p.put("localityLanguage", lang(localityLanguage));
-        return http.get("network-by-ip", p, NetworkByIpResponse.class);
+        return BdcHttpClient.join(getNetworkByIpAsync(ip, localityLanguage));
     }
 
-    /** Returns timezone information for an IANA timezone ID (e.g. "Australia/Sydney"). */
-    public TimezoneResponse getTimezoneByIanaId(String ianaTimeZoneId) {
-        Map<String, String> p = auth(new HashMap<>());
-        p.put("timeZoneId", ianaTimeZoneId);
-        return http.get("timezone-info", p, TimezoneResponse.class);
+    public CompletableFuture<NetworkByIpResponse> getNetworkByIpAsync(String ip, String localityLanguage) {
+        return http.getAsync(
+                "/data/network-by-ip",
+                Checks.query("ip", ip, "localityLanguage", localityLanguage),
+                NetworkByIpResponse.class);
     }
 
-    /** Returns timezone information for an IP address. */
+    public TimezoneResponse getTimezoneByIanaId(String timeZoneId) {
+        return getTimezoneByIanaId(timeZoneId, null);
+    }
+
+    public TimezoneResponse getTimezoneByIanaId(String timeZoneId, Long utcReference) {
+        return BdcHttpClient.join(getTimezoneByIanaIdAsync(timeZoneId, utcReference));
+    }
+
+    public CompletableFuture<TimezoneResponse> getTimezoneByIanaIdAsync(String timeZoneId, Long utcReference) {
+        return BdcHttpClient.guard(() -> {
+        Checks.requireText(timeZoneId, "timeZoneId");
+        return http.getAsync(
+                "/data/timezone-info",
+                Checks.query("timeZoneId", timeZoneId, "utcReference", utcReference),
+                TimezoneResponse.class);
+        });
+    }
+
+    public TimezoneResponse getTimezoneByIp() {
+        return getTimezoneByIp(null, null);
+    }
+
     public TimezoneResponse getTimezoneByIp(String ip) {
-        Map<String, String> p = auth(new HashMap<>());
-        if (ip != null) p.put("ip", ip);
-        return http.get("timezone-by-ip", p, TimezoneResponse.class);
+        return getTimezoneByIp(ip, null);
     }
 
-    /** Parses a User-Agent string into device, OS and browser info. */
-    public UserAgentResponse parseUserAgent(String userAgentString) {
-        if (userAgentString == null || userAgentString.isBlank())
-            throw new IllegalArgumentException("userAgentString must not be empty.");
-        Map<String, String> p = auth(new HashMap<>());
-        p.put("userAgentRaw", userAgentString);
-        return http.get("user-agent-info", p, UserAgentResponse.class);
+    public TimezoneResponse getTimezoneByIp(String ip, Long utcReference) {
+        return BdcHttpClient.join(getTimezoneByIpAsync(ip, utcReference));
     }
 
-    private Map<String, String> params(String ip, String localityLanguage) {
-        Map<String, String> p = auth(new HashMap<>());
-        if (ip != null) p.put("ip", ip);
-        p.put("localityLanguage", lang(localityLanguage));
-        return p;
+    public CompletableFuture<TimezoneResponse> getTimezoneByIpAsync(String ip, Long utcReference) {
+        return http.getAsync(
+                "/data/timezone-by-ip",
+                Checks.query("ip", ip, "utcReference", utcReference),
+                TimezoneResponse.class);
     }
 
-    private Map<String, String> auth(Map<String, String> p) {
-        p.put("key", apiKey);
-        return p;
+    public UserAgentResponse parseUserAgent(String userAgentRaw) {
+        return BdcHttpClient.join(parseUserAgentAsync(userAgentRaw));
     }
 
-    private String lang(String l) { return (l == null || l.isBlank()) ? "en" : l; }
-
-    // Jackson needs concrete types for List deserialization
-    @com.fasterxml.jackson.annotation.JsonIgnoreProperties(ignoreUnknown = true)
-    static class CountryByIpWrapper { public CountryInfo country; }
-
-    @com.fasterxml.jackson.annotation.JsonIgnoreProperties(ignoreUnknown = true)
-    static class CountriesResponse extends java.util.ArrayList<CountryInfo> {}
+    public CompletableFuture<UserAgentResponse> parseUserAgentAsync(String userAgentRaw) {
+        return BdcHttpClient.guard(() -> {
+        Checks.requireText(userAgentRaw, "userAgentRaw");
+        return http.getAsync(
+                "/data/user-agent-info",
+                Checks.query("userAgentRaw", userAgentRaw),
+                UserAgentResponse.class);
+        });
+    }
 }

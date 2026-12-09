@@ -5,49 +5,44 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Helper for working with confidence area point arrays.
+ * Splits a flat {@code confidenceArea} list into closed polygon rings.
  *
- * <p>The {@code confidenceArea} field may encode multiple polygons in a flat list.
- * Do NOT treat the entire list as a single polygon ring.
+ * <p>The API may concatenate several polygons into one array. Do not treat the whole list as a
+ * single ring.
  *
- * <p>Example:
  * <pre>{@code
  * IpGeolocationWithConfidenceAreaResponse geo =
- *     client.ipGeolocation().getWithConfidenceArea("1.1.1.1", "en");
- * List<List<GeoPoint>> polygons =
- *     ConfidenceAreaHelper.splitIntoPolygons(geo.confidenceArea);
- * polygons.forEach(ring -> System.out.println("Ring: " + ring.size() + " points"));
+ *     client.ipGeolocation().getWithConfidenceArea(Examples.IP, "en");
+ * List<List<GeoPoint>> polygons = ConfidenceAreaHelper.splitIntoPolygons(geo.confidenceArea);
  * }</pre>
  */
-public class ConfidenceAreaHelper {
+public final class ConfidenceAreaHelper {
+    private ConfidenceAreaHelper() {}
 
     /**
-     * Splits a flat confidence area point list into individual closed polygon rings.
+     * Splits a flat confidence-area point list into individual polygon rings.
      *
-     * @param points The raw confidenceArea list from the API.
-     * @return List of polygon rings, each closed (first point == last point).
+     * @param points the raw {@code confidenceArea} list from the API
+     * @return polygon rings; a closed ring repeats its first point at the end
      */
     public static List<List<GeoPoint>> splitIntoPolygons(List<GeoPoint> points) {
         List<List<GeoPoint>> polygons = new ArrayList<>();
-        if (points == null || points.isEmpty()) return polygons;
+        if (points == null || points.isEmpty()) {
+            return polygons;
+        }
 
         List<GeoPoint> current = new ArrayList<>();
         for (GeoPoint point : points) {
-            if (!current.isEmpty()) {
-                GeoPoint first = current.get(0);
-                if (approxEqual(first.latitude, point.latitude) &&
-                    approxEqual(first.longitude, point.longitude)) {
-                    current.add(point);
-                    if (current.size() >= 4) {
-                        polygons.add(new ArrayList<>(current));
-                    }
-                    current.clear();
-                    continue;
+            if (!current.isEmpty() && samePoint(current.get(0), point)) {
+                current.add(point);
+                if (current.size() >= 4) {
+                    polygons.add(new ArrayList<>(current));
                 }
+                current.clear();
+                continue;
             }
             current.add(point);
         }
-        // Handle unclosed trailing polygon
         if (current.size() >= 3) {
             current.add(current.get(0));
             polygons.add(current);
@@ -60,7 +55,14 @@ public class ConfidenceAreaHelper {
         return splitIntoPolygons(points).size() > 1;
     }
 
-    private static boolean approxEqual(double a, double b) {
-        return Math.abs(a - b) < 1e-5;
+    private static boolean samePoint(GeoPoint first, GeoPoint point) {
+        if (first.latitude == null
+                || first.longitude == null
+                || point.latitude == null
+                || point.longitude == null) {
+            return false;
+        }
+        return Math.abs(first.latitude - point.latitude) < 1e-5
+                && Math.abs(first.longitude - point.longitude) < 1e-5;
     }
 }

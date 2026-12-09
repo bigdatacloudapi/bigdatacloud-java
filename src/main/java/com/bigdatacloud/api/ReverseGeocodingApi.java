@@ -1,46 +1,79 @@
 package com.bigdatacloud.api;
 
-import com.bigdatacloud.HttpClient;
-import com.bigdatacloud.models.*;
+import com.bigdatacloud.BdcHttpClient;
+import com.bigdatacloud.models.ReverseGeocodeResponse;
+import com.bigdatacloud.models.ReverseGeocodeWithTimezoneResponse;
+import com.bigdatacloud.models.TimezoneResponse;
+import java.util.concurrent.CompletableFuture;
 
-import java.util.HashMap;
-import java.util.Map;
-
-/** Reverse Geocoding package — 3 endpoints. */
+/** Reverse geocoding package. Three endpoints. */
 public class ReverseGeocodingApi {
-    private final HttpClient http;
-    private final String apiKey;
+    private final BdcHttpClient http;
 
-    public ReverseGeocodingApi(HttpClient http, String apiKey) {
+    public ReverseGeocodingApi(BdcHttpClient http) {
         this.http = http;
-        this.apiKey = apiKey;
     }
 
-    /** Converts GPS coordinates to city, locality, subdivision, and country. */
+    public ReverseGeocodeResponse reverseGeocode(double latitude, double longitude) {
+        return reverseGeocode(latitude, longitude, null);
+    }
+
     public ReverseGeocodeResponse reverseGeocode(double latitude, double longitude, String localityLanguage) {
-        return http.get("reverse-geocode", params(latitude, longitude, localityLanguage), ReverseGeocodeResponse.class);
+        return BdcHttpClient.join(reverseGeocodeAsync(latitude, longitude, localityLanguage));
     }
 
-    /** Converts GPS coordinates to locality and timezone in a single call. */
-    public ReverseGeocodeWithTimezoneResponse reverseGeocodeWithTimezone(double latitude, double longitude, String localityLanguage) {
-        return http.get("reverse-geocode-with-timezone", params(latitude, longitude, localityLanguage), ReverseGeocodeWithTimezoneResponse.class);
+    public CompletableFuture<ReverseGeocodeResponse> reverseGeocodeAsync(
+            double latitude, double longitude, String localityLanguage) {
+        return BdcHttpClient.guard(() -> {
+        Checks.latitude(latitude);
+        Checks.longitude(longitude);
+        return http.getAsync(
+                "/data/reverse-geocode",
+                Checks.query(
+                        "latitude", latitude, "longitude", longitude, "localityLanguage", localityLanguage),
+                ReverseGeocodeResponse.class);
+        });
     }
 
-    /** Returns timezone information for GPS coordinates. */
+    public ReverseGeocodeWithTimezoneResponse reverseGeocodeWithTimezone(double latitude, double longitude) {
+        return reverseGeocodeWithTimezone(latitude, longitude, null);
+    }
+
+    public ReverseGeocodeWithTimezoneResponse reverseGeocodeWithTimezone(
+            double latitude, double longitude, String localityLanguage) {
+        return BdcHttpClient.join(reverseGeocodeWithTimezoneAsync(latitude, longitude, localityLanguage));
+    }
+
+    public CompletableFuture<ReverseGeocodeWithTimezoneResponse> reverseGeocodeWithTimezoneAsync(
+            double latitude, double longitude, String localityLanguage) {
+        return BdcHttpClient.guard(() -> {
+        Checks.latitude(latitude);
+        Checks.longitude(longitude);
+        return http.getAsync(
+                "/data/reverse-geocode-with-timezone",
+                Checks.query(
+                        "latitude", latitude, "longitude", longitude, "localityLanguage", localityLanguage),
+                ReverseGeocodeWithTimezoneResponse.class);
+        });
+    }
+
     public TimezoneResponse getTimezoneByLocation(double latitude, double longitude) {
-        Map<String, String> p = new HashMap<>();
-        p.put("key", apiKey);
-        p.put("latitude", String.valueOf(latitude));
-        p.put("longitude", String.valueOf(longitude));
-        return http.get("timezone-by-location", p, TimezoneResponse.class);
+        return getTimezoneByLocation(latitude, longitude, null);
     }
 
-    private Map<String, String> params(double lat, double lng, String lang) {
-        Map<String, String> p = new HashMap<>();
-        p.put("key", apiKey);
-        p.put("latitude", String.valueOf(lat));
-        p.put("longitude", String.valueOf(lng));
-        p.put("localityLanguage", (lang == null || lang.isBlank()) ? "en" : lang);
-        return p;
+    public TimezoneResponse getTimezoneByLocation(double latitude, double longitude, Long utcReference) {
+        return BdcHttpClient.join(getTimezoneByLocationAsync(latitude, longitude, utcReference));
+    }
+
+    public CompletableFuture<TimezoneResponse> getTimezoneByLocationAsync(
+            double latitude, double longitude, Long utcReference) {
+        return BdcHttpClient.guard(() -> {
+        Checks.latitude(latitude);
+        Checks.longitude(longitude);
+        return http.getAsync(
+                "/data/timezone-by-location",
+                Checks.query("latitude", latitude, "longitude", longitude, "utcReference", utcReference),
+                TimezoneResponse.class);
+        });
     }
 }

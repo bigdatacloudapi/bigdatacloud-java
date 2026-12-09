@@ -1,10 +1,9 @@
 package com.bigdatacloud.models;
 
-import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import java.util.List;
 
-@JsonIgnoreProperties(ignoreUnknown = true)
-public class LocalityInfo {
+/** Administrative and informative locality hierarchy. */
+public class LocalityInfo extends ApiModel {
     public List<AdministrativeArea> administrative;
     public List<AdministrativeArea> informative;
 }

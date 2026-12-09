@@ -1,12 +1,12 @@
 package com.bigdatacloud.models;
 
-import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
-
-@JsonIgnoreProperties(ignoreUnknown = true)
-public class IpGeolocationResponse {
+/** IP geolocation for an address. */
+public class IpGeolocationResponse extends ApiModel {
     public String ip;
+    public String localityLanguageRequested;
+    public Boolean isReachableGlobally;
     public CountryInfo country;
     public Location location;
-    public Network network;
     public String lastUpdated;
+    public Network network;
 }

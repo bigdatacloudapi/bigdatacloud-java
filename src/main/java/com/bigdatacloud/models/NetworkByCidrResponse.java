@@ -1,10 +1,11 @@
 package com.bigdatacloud.models;
 
-import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import java.util.List;
 
-@JsonIgnoreProperties(ignoreUnknown = true)
-public class NetworkByCidrResponse {
+/** Networks announced inside a CIDR. */
+public class NetworkByCidrResponse extends ApiModel {
     public String cidr;
     public String parent;
+    public List<CidrNetwork> networks;
     public Network network;
 }

@@ -1,15 +1,10 @@
 package com.bigdatacloud.models;
 
-import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import java.util.List;
 
-@JsonIgnoreProperties(ignoreUnknown = true)
-public class IpGeolocationWithConfidenceAreaResponse {
-    public String ip;
-    public CountryInfo country;
-    public Location location;
-    public Network network;
+/** IP geolocation plus confidence and the confidence-area polygon. */
+public class IpGeolocationWithConfidenceAreaResponse extends IpGeolocationResponse {
     public String confidence;
     public List<GeoPoint> confidenceArea;
-    public String lastUpdated;
+    public Long deploymentExtentKm;
 }

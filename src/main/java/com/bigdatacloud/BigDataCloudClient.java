@@ -1,65 +1,113 @@
 package com.bigdatacloud;
 
-import com.bigdatacloud.api.*;
+import com.bigdatacloud.api.IpGeolocationApi;
+import com.bigdatacloud.api.NetworkEngineeringApi;
+import com.bigdatacloud.api.ReverseGeocodingApi;
+import com.bigdatacloud.api.VerificationApi;
+import java.io.IOException;
+import java.io.InputStream;
+import java.util.Properties;
 
 /**
- * Official Java client for BigDataCloud APIs.
+ * Official Java client for the BigDataCloud REST APIs.
  *
- * <p>Thread-safe — create once and reuse across your application.
+ * <p>Thread-safe. Create one client and reuse it. The API key is read from {@code
+ * BIGDATACLOUD_API_KEY} or passed to the constructor, and is sent only in the {@code x-bdc-key}
+ * header.
  *
  * <pre>{@code
- * // Reads BIGDATACLOUD_API_KEY from environment
  * BigDataCloudClient client = BigDataCloudClient.fromEnvironment();
- *
- * // Or pass the key directly
- * BigDataCloudClient client = new BigDataCloudClient("your-api-key");
- *
- * // IP Geolocation
- * IpGeolocationResponse geo = client.ipGeolocation().get("1.1.1.1", "en");
- * System.out.println(geo.location.city + ", " + geo.country.name);
+ * IpGeolocationResponse geo = client.ipGeolocation().get(Examples.IP);
+ * System.out.println(geo.country.name + ", " + geo.location.city);
  * }</pre>
  */
 public class BigDataCloudClient {
-    private static final String BASE_URL = "https://api-bdc.net/data/";
+    /** Version taken from the Maven project version. There is no second hard-coded copy. */
+    public static final String VERSION = loadVersion();
 
+    /** For example {@code bigdatacloud-java/2.0.0 (Java 21.0.2)}. */
+    public static final String USER_AGENT =
+            "bigdatacloud-java/" + VERSION + " (Java " + System.getProperty("java.version") + ")";
+
+    private final BdcHttpClient http;
     private final IpGeolocationApi ipGeolocation;
     private final ReverseGeocodingApi reverseGeocoding;
     private final VerificationApi verification;
     private final NetworkEngineeringApi networkEngineering;
 
     public BigDataCloudClient(String apiKey) {
-        if (apiKey == null || apiKey.isBlank())
-            throw new IllegalArgumentException("BigDataCloud API key must not be empty.");
-        HttpClient http = new HttpClient(BASE_URL);
-        this.ipGeolocation = new IpGeolocationApi(http, apiKey);
-        this.reverseGeocoding = new ReverseGeocodingApi(http, apiKey);
-        this.verification = new VerificationApi(http, apiKey);
-        this.networkEngineering = new NetworkEngineeringApi(http, apiKey);
+        this(apiKey, ClientOptions.builder().build());
+    }
+
+    public BigDataCloudClient(String apiKey, ClientOptions options) {
+        this.http = new BdcHttpClient(apiKey, options);
+        this.ipGeolocation = new IpGeolocationApi(http);
+        this.reverseGeocoding = new ReverseGeocodingApi(http);
+        this.verification = new VerificationApi(http);
+        this.networkEngineering = new NetworkEngineeringApi(http);
     }
 
     /**
-     * Creates a client reading the API key from the {@code BIGDATACLOUD_API_KEY} environment variable.
+     * Creates a client using the {@code BIGDATACLOUD_API_KEY} environment variable.
      *
-     * @throws IllegalStateException if the environment variable is not set.
+     * @throws BigDataCloudException kind {@code Configuration} when the variable is missing
      */
     public static BigDataCloudClient fromEnvironment() {
-        String key = System.getenv("BIGDATACLOUD_API_KEY");
-        if (key == null || key.isBlank())
-            throw new IllegalStateException(
-                "BIGDATACLOUD_API_KEY environment variable is not set. " +
-                "Set it with: export BIGDATACLOUD_API_KEY=your-key-here");
-        return new BigDataCloudClient(key);
+        return fromEnvironment(ClientOptions.builder().build());
     }
 
-    /** IP Geolocation package — 13 endpoints. */
-    public IpGeolocationApi ipGeolocation() { return ipGeolocation; }
+    public static BigDataCloudClient fromEnvironment(ClientOptions options) {
+        String key = System.getenv("BIGDATACLOUD_API_KEY");
+        if (key != null) {
+            key = key.trim();
+        }
+        if (key == null || key.isEmpty()) {
+            throw BigDataCloudException.configuration(
+                    "BIGDATACLOUD_API_KEY environment variable is not set.");
+        }
+        return new BigDataCloudClient(key, options);
+    }
 
-    /** Reverse Geocoding package — 3 endpoints. */
-    public ReverseGeocodingApi reverseGeocoding() { return reverseGeocoding; }
+    /** IP geolocation, 12 endpoints. */
+    public IpGeolocationApi ipGeolocation() {
+        return ipGeolocation;
+    }
 
-    /** Phone &amp; Email Verification package — 3 endpoints. */
-    public VerificationApi verification() { return verification; }
+    /** Reverse geocoding, 3 endpoints. */
+    public ReverseGeocodingApi reverseGeocoding() {
+        return reverseGeocoding;
+    }
 
-    /** Network Engineering package — 7 endpoints. */
-    public NetworkEngineeringApi networkEngineering() { return networkEngineering; }
+    /** Phone and email verification, 3 endpoints. */
+    public VerificationApi verification() {
+        return verification;
+    }
+
+    /** Network engineering, 8 endpoints. */
+    public NetworkEngineeringApi networkEngineering() {
+        return networkEngineering;
+    }
+
+    @Override
+    public String toString() {
+        return "BigDataCloudClient";
+    }
+
+    private static String loadVersion() {
+        try (InputStream in =
+                BigDataCloudClient.class.getResourceAsStream("/com/bigdatacloud/version.properties")) {
+            if (in == null) {
+                return "unknown";
+            }
+            Properties properties = new Properties();
+            properties.load(in);
+            String version = properties.getProperty("version", "").trim();
+            if (version.isEmpty() || version.contains("${")) {
+                return "unknown";
+            }
+            return version;
+        } catch (IOException exception) {
+            return "unknown";
+        }
+    }
 }
