@@ -25,7 +25,7 @@ public class BigDataCloudClient {
     /** Version taken from the Maven project version. There is no second hard-coded copy. */
     public static final String VERSION = loadVersion();
 
-    /** For example {@code bigdatacloud-java/1.1.0 (Java 21.0.2)}. */
+    /** For example {@code bigdatacloud-java/2.0.0 (Java 21.0.2)}. */
     public static final String USER_AGENT =
             "bigdatacloud-java/" + VERSION + " (Java " + System.getProperty("java.version") + ")";
 

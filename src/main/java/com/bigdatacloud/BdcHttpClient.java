@@ -1,11 +1,12 @@
 package com.bigdatacloud;
 
 import com.bigdatacloud.models.ApiModel;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.DeserializationFeature;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.JsonNodeFactory;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.DeserializationFeature;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.cfg.JsonNodeFeature;
+import tools.jackson.databind.json.JsonMapper;
 import java.io.IOException;
 import java.net.URI;
 import java.net.URLEncoder;
@@ -49,11 +50,13 @@ public final class BdcHttpClient {
                                 .connectTimeout(options.timeout())
                                 .followRedirects(HttpClient.Redirect.NEVER)
                                 .build();
-        this.mapper = new ObjectMapper();
-        this.mapper.setNodeFactory(new JsonNodeFactory(true));
-        this.mapper.enable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES);
-        this.mapper.enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS);
-        this.mapper.enable(DeserializationFeature.USE_BIG_DECIMAL_FOR_FLOATS);
+        this.mapper =
+                JsonMapper.builder()
+                        .enable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
+                        .enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS)
+                        .enable(DeserializationFeature.USE_BIG_DECIMAL_FOR_FLOATS)
+                        .enable(JsonNodeFeature.USE_BIG_DECIMAL_FOR_FLOATS)
+                        .build();
     }
 
     static String requireKey(String apiKey) {
@@ -155,7 +158,7 @@ public final class BdcHttpClient {
                                     return failed(decodeError(path, status, body, null));
                                 }
                                 return CompletableFuture.completedFuture(tree);
-                            } catch (IOException exception) {
+                            } catch (JacksonException exception) {
                                 return failed(decodeError(path, status, body, exception));
                             }
                         });
@@ -174,7 +177,7 @@ public final class BdcHttpClient {
             return value;
         } catch (BigDataCloudException exception) {
             throw exception;
-        } catch (JsonProcessingException exception) {
+        } catch (JacksonException exception) {
             throw decodeError(path, 200, tree == null ? "" : tree.toString(), exception);
         }
     }
@@ -278,11 +281,14 @@ public final class BdcHttpClient {
             JsonNode node = mapper.readTree(body);
             if (node != null && node.isObject()) {
                 JsonNode description = node.get("description");
-                if (description != null && description.isTextual() && !description.asText().isEmpty()) {
-                    return description.asText();
+                if (description != null && description.isString()) {
+                    String text = description.stringValue();
+                    if (text != null && !text.isEmpty()) {
+                        return text;
+                    }
                 }
             }
-        } catch (IOException ignored) {
+        } catch (JacksonException ignored) {
             return null;
         }
         return null;

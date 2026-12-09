@@ -5,7 +5,7 @@ All notable changes to the BigDataCloud Java SDK are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project follows [Semantic Versioning](https://semver.org/).
 
-## [1.1.0] - 2026-12-08
+## [2.0.0] - 2026-12-09
 
 First release prepared for Maven Central. The package has not been published.
 
@@ -29,7 +29,7 @@ First release prepared for Maven Central. The package has not been published.
 - HTTP 403 is `QuotaExceeded` only when the description contains both "monthly" and "reached". `InvalidKey` is only the generic sentence "access denied or your quota limit has been exceeded", after lower-casing, collapsing whitespace and dropping a trailing full stop. Any other 403 is `AccessDenied`. HTTP 401, and every other 4xx except 403 and 404, is `InvalidRequest`. An HTTP 3xx response is `Server` with the message "unexpected redirect" and is not retried.
 - `getBgpPrefixes()` can be called with no arguments. `BgpPrefixesOptions` carries the optional filters. The earlier positional overloads are still present.
 - The transport class is `BdcHttpClient`, so it does not shadow `java.net.http.HttpClient`.
-- Jackson is 2.23.0.
+- Jackson is 3.3.0 (`tools.jackson.core:jackson-databind`). Annotation types stay in `com.fasterxml.jackson.annotation`.
 - `BigDataCloudClient.fromEnvironment()` reads `BIGDATACLOUD_API_KEY`. The constructor takes the key as an argument and does not read the environment variable. A missing or blank key fails before any request, with kind Configuration.
 - Optional parameters are omitted unless the caller sets them. The server applies its own defaults. `getReceivingFrom` and `getTransitTo` still send `batchSize` and `offset`, defaulting to 10 and 0.
 - `getCountryByIp` returns the full response (`ip`, `localityLanguageRequested`, `isReachableGlobally`, `country`, `lastUpdated`) instead of only the nested country.
@@ -37,7 +37,7 @@ First release prepared for Maven Central. The package has not been published.
 - Boolean and numeric fields are nullable. A missing value stays null.
 - Integer counts use `Long`, so address totals above 2^31-1 are not truncated. `asnNumeric` was an `int` and is now a `Long`. Address totals that can exceed 64 bits are `BigInteger`.
 - The location field that the API calls `localityName` is now `localityName` (it was previously exposed as `locality`).
-- User-Agent version is read from the Maven project version (`1.1.0`).
+- User-Agent version is read from the Maven project version (`2.0.0`).
 - Supported runtime is Java 17 or newer (17, 21 and 25 in CI). Java 11 no longer receives free public security updates from most distributors.
 - Example calls use the shared example IP `54.91.86.70` (`Examples.IP`).
 
@@ -52,6 +52,7 @@ First release prepared for Maven Central. The package has not been published.
 - `Location.locality` becomes `localityName`. `countryName`, `countryCode` and `isEuropeanUnion` are removed from `Location`.
 - `getBgpPrefixes` accepts `BgpPrefixesOptions` and a no-argument call. The earlier positional overloads are still present.
 - Removed `request(path, params)`. The SDK covers exactly the 26 public endpoints.
+- `JsonNode` in the public API moves from `com.fasterxml.jackson.databind.JsonNode` to `tools.jackson.databind.JsonNode`. That type is returned by `getRaw()` and `extra(name)`, accepted by `putAdditionalProperty`, exposed by `getAdditionalProperties()`, and used for `CidrNetwork.subnets`.
 
 ### Deprecated
 

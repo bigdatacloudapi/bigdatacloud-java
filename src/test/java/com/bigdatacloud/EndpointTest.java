@@ -465,7 +465,7 @@ class EndpointTest extends MockSupport {
         org.junit.jupiter.api.Assertions.assertEquals("Australia", geo.country.name);
         org.junit.jupiter.api.Assertions.assertEquals(true, geo.country.extra("zzNested").asBoolean());
         org.junit.jupiter.api.Assertions.assertEquals(
-                "kept-by-passthrough", geo.extra("zzUnknownFutureField").asText());
+                "kept-by-passthrough", geo.extra("zzUnknownFutureField").stringValue());
         org.junit.jupiter.api.Assertions.assertNull(geo.location);
         org.junit.jupiter.api.Assertions.assertNull(geo.isReachableGlobally);
     }

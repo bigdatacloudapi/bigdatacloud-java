@@ -1,8 +1,8 @@
 package com.bigdatacloud;
 
 import com.bigdatacloud.models.ApiModel;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
 import java.io.IOException;
 import java.io.InputStream;
 import java.lang.reflect.Field;
@@ -26,7 +26,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 abstract class MockSupport {
     static final String API_KEY = "test-key-value";
 
-    final ObjectMapper json = new ObjectMapper();
+    final JsonMapper json = new JsonMapper();
     MockWebServer server;
     BigDataCloudClient client;
 
@@ -116,9 +116,9 @@ abstract class MockSupport {
         ApiModel model = (ApiModel) bean;
         if (top) {
             assertNotNull(model.getRaw());
-            assertEquals("kept-by-passthrough", model.getRaw().get("zzUnknownFutureField").asText());
+            assertEquals("kept-by-passthrough", model.getRaw().get("zzUnknownFutureField").stringValue());
             assertNotNull(model.extra("zzUnknownFutureField"));
-            assertEquals("kept-by-passthrough", model.extra("zzUnknownFutureField").asText());
+            assertEquals("kept-by-passthrough", model.extra("zzUnknownFutureField").stringValue());
         }
         for (var entry : node.properties()) {
             String name = entry.getKey();

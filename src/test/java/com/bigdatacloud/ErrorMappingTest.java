@@ -117,7 +117,7 @@ class ErrorMappingTest extends MockSupport {
         enqueueStatus(503, "{\"status\":503,\"description\":\"unavailable\"}");
         enqueue("user-risk");
         var risk = client.ipGeolocation().getUserRisk(Examples.IP);
-        assertEquals("kept-by-passthrough", risk.extra("zzUnknownFutureField").asText());
+        assertEquals("kept-by-passthrough", risk.extra("zzUnknownFutureField").stringValue());
         assertEquals(3, server.getRequestCount());
     }
 

@@ -60,8 +60,8 @@ class SdkTest extends MockSupport {
     @Test
     void userAgentReadsTheMavenVersion() {
         assertTrue(BigDataCloudClient.VERSION.matches("\\d+\\.\\d+\\.\\d+"), BigDataCloudClient.VERSION);
-        assertEquals("1.1.0", BigDataCloudClient.VERSION);
-        assertTrue(BigDataCloudClient.USER_AGENT.startsWith("bigdatacloud-java/1.1.0"));
+        assertEquals("2.0.0", BigDataCloudClient.VERSION);
+        assertTrue(BigDataCloudClient.USER_AGENT.startsWith("bigdatacloud-java/2.0.0"));
         assertTrue(BigDataCloudClient.USER_AGENT.contains("Java"));
     }
 

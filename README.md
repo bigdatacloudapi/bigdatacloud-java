@@ -14,7 +14,7 @@ Create an account at [bigdatacloud.com/login](https://www.bigdatacloud.com/login
 
 ## Install
 
-`com.bigdatacloud:bigdatacloud` is **not on Maven Central yet**. The coordinates below are reserved for version 1.1.0 and will not resolve until the first publication is approved. Until then, build from this repository:
+`com.bigdatacloud:bigdatacloud` is **not on Maven Central yet**. The coordinates below are reserved for version 2.0.0 and will not resolve until the first publication is approved. Until then, build from this repository:
 
 ```bash
 git clone https://github.com/bigdatacloudapi/bigdatacloud-java.git
@@ -27,12 +27,12 @@ After publication, the dependency will be:
 <dependency>
     <groupId>com.bigdatacloud</groupId>
     <artifactId>bigdatacloud</artifactId>
-    <version>1.1.0</version>
+    <version>2.0.0</version>
 </dependency>
 ```
 
 ```groovy
-implementation 'com.bigdatacloud:bigdatacloud:1.1.0'
+implementation 'com.bigdatacloud:bigdatacloud:2.0.0'
 ```
 
 ## Quick-start
@@ -159,7 +159,7 @@ Only idempotent GETs are retried, and only on network errors, timeouts and any H
 Known fields are nullable members. Anything else on that object is kept, and the top-level response also exposes the full parsed JSON. Nothing is dropped because a field is new.
 
 ```java
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 JsonNode raw = geo.getRaw();
 JsonNode extra = geo.extra("someNewField");
 JsonNode nested = geo.country.extra("someNewField");
