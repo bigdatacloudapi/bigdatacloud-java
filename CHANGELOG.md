@@ -7,7 +7,7 @@ and this project follows [Semantic Versioning](https://semver.org/).
 
 ## [2.0.0] - 2026-12-09
 
-First release prepared for Maven Central. The package has not been published.
+First release. Released on 2026-12-09 and published to Maven Central as `com.bigdatacloud:bigdatacloud:2.0.0`.
 
 ### Added
 

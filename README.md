@@ -4,7 +4,7 @@ Official Java client for the BigDataCloud IP geolocation, network engineering, p
 
 [![CI](https://github.com/bigdatacloudapi/bigdatacloud-java/actions/workflows/ci.yml/badge.svg)](https://github.com/bigdatacloudapi/bigdatacloud-java/actions/workflows/ci.yml)
 [![Licence: MIT](https://img.shields.io/badge/licence-MIT-yellow.svg)](LICENSE)
-![Maven Central](https://img.shields.io/badge/Maven%20Central-not%20published%20yet-lightgrey)
+[![Maven Central](https://img.shields.io/maven-central/v/com.bigdatacloud/bigdatacloud.svg?label=Maven%20Central)](https://central.sonatype.com/artifact/com.bigdatacloud/bigdatacloud)
 
 Requires Java 17 or newer (tested on 17, 21 and 25). Uses the JDK `HttpClient` and Jackson.
 
@@ -14,14 +14,9 @@ Create an account at [bigdatacloud.com/login](https://www.bigdatacloud.com/login
 
 ## Install
 
-`com.bigdatacloud:bigdatacloud` is **not on Maven Central yet**. The coordinates below are reserved for version 2.0.0 and will not resolve until the first publication is approved. Until then, build from this repository:
+Version 2.0.0 is published on [Maven Central](https://central.sonatype.com/artifact/com.bigdatacloud/bigdatacloud/2.0.0).
 
-```bash
-git clone https://github.com/bigdatacloudapi/bigdatacloud-java.git
-cd bigdatacloud-java && mvn -DskipTests install
-```
-
-After publication, the dependency will be:
+Maven:
 
 ```xml
 <dependency>
@@ -31,8 +26,16 @@ After publication, the dependency will be:
 </dependency>
 ```
 
+Gradle (Groovy):
+
 ```groovy
 implementation 'com.bigdatacloud:bigdatacloud:2.0.0'
+```
+
+Gradle (Kotlin):
+
+```kotlin
+implementation("com.bigdatacloud:bigdatacloud:2.0.0")
 ```
 
 ## Quick-start
@@ -190,4 +193,4 @@ Release dry run (does not upload). It needs a local GnuPG key. Pass the passphra
 MAVEN_GPG_PASSPHRASE="$GPG_PASSPHRASE" mvn -P release -DskipTests verify
 ```
 
-Publishing to Maven Central is a separate, manual step. The `release` workflow runs only on a `v*` tag and only after the GitHub `release` environment is approved. `autoPublish` is false, so a validated deployment still waits for Publish in the Central Portal.
+Version 2.0.0 is published on Maven Central. A later release is cut from a `v*` tag. The `release` workflow runs only after the GitHub `release` environment is approved. `autoPublish` is false, so a validated deployment still waits for Publish in the Central Portal.
