@@ -39,6 +39,8 @@ jobs:
 
   live:
     name: Live API
+    # pull_request is omitted: fork PRs do not receive repository or organization
+    # secrets, so live tests stay skipped there and contributor PRs stay green.
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
     runs-on: ubuntu-latest
     steps:
@@ -48,12 +50,15 @@ jobs:
           distribution: temurin
           java-version: "21"
           cache: maven
-      - name: Live tests
+      - name: Require API key
         env:
           BIGDATACLOUD_API_KEY: ${{ secrets.BIGDATACLOUD_API_KEY }}
         run: |
           if [ -z "$BIGDATACLOUD_API_KEY" ]; then
-            echo "BIGDATACLOUD_API_KEY is not set; skipping live tests."
-            exit 0
+            echo "::error::BIGDATACLOUD_API_KEY is missing. Live API tests are required on schedule, push to main, and workflow_dispatch. Configure the secret (repository or organization) and re-run this workflow."
+            exit 1
           fi
-          mvn -B test -Dgroups=live
+      - name: Live tests
+        env:
+          BIGDATACLOUD_API_KEY: ${{ secrets.BIGDATACLOUD_API_KEY }}
+        run: mvn -B test -Dgroups=live
